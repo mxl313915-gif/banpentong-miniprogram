@@ -1,0 +1,105 @@
+<view class="container">
+  <view class="card">
+    <view class="top-row">
+      <picker mode="selector" range="{{stores}}" range-key="storeName" value="{{storeIdx}}" bindchange="onStoreChange">
+        <view class="pill">{{currentStoreName || '选择门店'}} ▾</view>
+      </picker>
+      <text class="engine-tag">G5 引擎 · G6 双摘要链</text>
+    </view>
+
+    <view wx:if="{{scopes.length}}" class="scope-tabs">
+      <view wx:for="{{scopes}}" wx:key="scopeId"
+            class="scope-chip {{selectedScopeId===item.scopeId?'active':''}}"
+            data-id="{{item.scopeId}}" bindtap="onSelectScope">
+        <text>{{item.title}}</text>
+      </view>
+    </view>
+    <view wx:else class="empty muted">当前门店尚未建立对账范围</view>
+  </view>
+
+  <view wx:if="{{isOwner}}" class="card">
+    <view class="sec">新建月度对账范围（老板）</view>
+    <view class="form-grid">
+      <picker mode="date" fields="month" value="{{newMonth}}" bindchange="onNewMonthChange">
+        <view class="picker-val">月份：{{newMonth}} ▾</view>
+      </picker>
+      <input class="input" type="digit" placeholder="期初施工基线 R0（留空取已发布 R）" value="{{newR0}}" bindinput="onNewR0Input" />
+      <input class="input" type="digit" placeholder="期初结算基线 S0（留空取有效 S）" value="{{newS0}}" bindinput="onNewS0Input" />
+      <button class="btn-ok" size="mini" loading="{{submitting}}" bindtap="onCreateScope">创建对账范围</button>
+    </view>
+  </view>
+
+  <view wx:if="{{detail}}" class="card">
+    <view class="sec-head">
+      <view class="sec">{{detail.title}}</view>
+      <text class="status-tag">{{detail.status === 'RETIRED_CURRENT' ? '已拆分只读' : '当前有效'}}</text>
+    </view>
+    <view class="meta">基线 R0={{detail.baseline.R0}} / S0={{detail.baseline.S0}} · 已发布清单 R={{detail.candidate ? detail.candidate.quantities.R : '--'}} / 有效结算 S={{detail.candidate ? detail.candidate.quantities.S : '--'}}</view>
+
+    <view wx:if="{{detail.candidate}}" class="metric-banner">
+      <view class="m-col">
+        <text class="m-num ok">{{detail.candidate.calculation.E_current}}</text>
+        <text class="m-lbl">有效追回 E</text>
+      </view>
+      <view class="m-col">
+        <text class="m-num warn">{{detail.candidate.calculation.P}}</text>
+        <text class="m-lbl">当前少结 P</text>
+      </view>
+      <view class="m-col">
+        <text class="m-num">{{detail.candidate.calculation.N}}</text>
+        <text class="m-lbl">当前多结 N</text>
+      </view>
+    </view>
+
+    <view wx:if="{{detail.candidate}}" class="sub-metrics">
+      <text>期初净差 G0={{detail.candidate.calculation.G0}} · 施工增 A={{detail.candidate.calculation.A}} · 减 W={{detail.candidate.calculation.W}}</text>
+      <text>结算增 T={{detail.candidate.calculation.T}} · 减 C={{detail.candidate.calculation.C}} · 待追回 K={{detail.candidate.calculation.K}}</text>
+      <text>未定位少结={{detail.candidate.unlocatedQty}} 板块</text>
+    </view>
+
+    <view wx:if="{{!detail.candidate && detail.candidateError}}" class="conv-box">
+      当前暂无法生成候选对账指标：{{detail.candidateError}}
+    </view>
+
+    <view wx:if="{{detail.conversion}}" class="conv-box">
+      X10 转换继承历史追回 E_inh_history={{detail.conversion.eInhHistory}} · 累计绩效 E_perf_cumulative={{detail.conversion.ePerfCumulative}}
+    </view>
+
+    <view class="btn-row">
+      <button wx:if="{{isOwner && detail.status !== 'RETIRED_CURRENT'}}" class="btn-ok" size="mini" loading="{{submitting}}" bindtap="onPublishSnapshot">正式发布 G6 快照</button>
+      <button class="btn-dark" size="mini" loading="{{verifying}}" bindtap="onVerifyChain">校验 G6 哈希链</button>
+    </view>
+    <view wx:if="{{chainReport}}" class="chain-ok">
+      链回放校验：{{chainReport.status}}（共 {{chainReport.records}} 条不可变记录，最新信封摘要 {{chainReport.shortHash}}）
+    </view>
+  </view>
+
+  <view wx:if="{{detail}}" class="card">
+    <view class="sec">差异叶子与 FIFO/LIFO 分配（{{detail.leaves.length}} 条）</view>
+    <view wx:for="{{detail.leaves}}" wx:key="leafId" class="leaf-row">
+      <view class="leaf-head">
+        <text class="leaf-title">#{{item.createdOrder}} {{item.title}}</text>
+        <text class="leaf-qty">分配 {{item.allocQty}} / 容量 {{item.capacityQty}}</text>
+      </view>
+      <view wx:if="{{item.abandonedQty !== '0.00'}}" class="meta">放弃追索：{{item.abandonedQty}} 板块</view>
+    </view>
+    <view wx:if="{{detail.status !== 'RETIRED_CURRENT'}}" class="leaf-form">
+      <input class="input" placeholder="新增差异叶子说明（如：4S漏结前保险杠）" value="{{leafTitle}}" bindinput="onLeafTitleInput" />
+      <input class="input" type="digit" placeholder="差异容量板块数（如 10.00）" value="{{leafCap}}" bindinput="onLeafCapInput" />
+      <button class="btn-ok" size="mini" loading="{{submitting}}" bindtap="onAddLeaf">添加差异叶子</button>
+    </view>
+  </view>
+
+  <view wx:if="{{detail && detail.snapshots.length}}" class="card">
+    <view class="sec">G6 不可变快照链（{{detail.snapshots.length}} 版）</view>
+    <view wx:for="{{detail.snapshots}}" wx:key="snapshotId" class="snap-row">
+      <view class="leaf-head">
+        <text class="leaf-title">快照 V{{item.snapshotVersion}}</text>
+        <text class="leaf-qty">E={{item.metrics.E_current}} / P={{item.metrics.P}} / N={{item.metrics.N}}</text>
+      </view>
+      <view class="hash-line">内容摘要：{{item.shortContentHash}}</view>
+      <view class="hash-line">信封摘要：{{item.shortEnvelopeHash}}</view>
+      <view class="hash-line">前链指针：{{item.shortPrevHash}}</view>
+    </view>
+  </view>
+</view>

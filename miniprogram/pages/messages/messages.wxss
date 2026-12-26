@@ -1,0 +1,9 @@
+.tabs { display: flex; justify-content: space-between; padding: 14rpx 18rpx; }
+.tab { padding: 10rpx 20rpx; border-radius: 999rpx; color: #6b7785; font-size: 26rpx; }
+.tab.on { background: #1b7f79; color: #fff; font-weight: 600; }
+.msg-head { display: flex; align-items: center; gap: 12rpx; }
+.cat { padding: 4rpx 12rpx; border-radius: 8rpx; background: #e6f4f2; color: #1b7f79; font-size: 22rpx; }
+.title { font-weight: 600; color: #17324d; }
+.summary { margin-top: 12rpx; color: #3e4c59; line-height: 1.5; }
+.time { margin-top: 10rpx; font-size: 22rpx; }
+.empty { padding: 80rpx 0; text-align: center; }

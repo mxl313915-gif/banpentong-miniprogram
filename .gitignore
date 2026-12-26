@@ -1,0 +1,33 @@
+# Dependencies & local runtime artifacts
+backend/node_modules/
+backend/.uploads/
+backend/storage/
+node_modules/
+
+# Environment secrets (keep .env.example)
+.env
+.env.local
+.env.*.local
+backend/.env
+backend/.env.local
+
+# WeChat DevTools local private settings
+miniprogram/project.private.config.json
+
+# Reproducible Cloud Run build bundle
+deploy/bpt-cloudrun-release.zip
+
+# Unrelated video folders located in the same desktop directory
+/air_vs_cdc_preview/
+/air_vs_cdc_video/
+/paint_types_video/
+/suspension-stills/
+/suspension_video/
+/suspension_video_3d/
+/suspension_video_planB/
+
+# OS & temporary files
+.DS_Store
+Thumbs.db
+*.log
+*.tmp

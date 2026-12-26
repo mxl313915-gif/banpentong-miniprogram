@@ -1,0 +1,67 @@
+<view class="container">
+  <view class="card">
+    <view class="top-row">
+      <picker mode="selector" range="{{stores}}" range-key="storeName" value="{{storeIdx}}" bindchange="onStoreChange">
+        <view class="pill">{{currentStoreName || '选择门店'}} ▾</view>
+      </picker>
+      <text class="sec-tag">防公式注入 · SHA-256 留痕</text>
+    </view>
+
+    <view class="form-row">
+      <text class="lbl">导出数据类型</text>
+      <picker mode="selector" range="{{typeOptions}}" range-key="label" value="{{typeIdx}}" bindchange="onTypeChange">
+        <view class="picker-val">{{typeOptions[typeIdx].label}} ▾</view>
+      </picker>
+    </view>
+
+    <view class="form-row">
+      <text class="lbl">文件格式</text>
+      <view class="fmt-row">
+        <view class="fmt-btn {{format==='CSV'?'active':''}}" data-fmt="CSV" bindtap="onFormatTap">CSV 表格</view>
+        <view class="fmt-btn {{format==='JSON'?'active':''}}" data-fmt="JSON" bindtap="onFormatTap">JSON 结构化</view>
+      </view>
+    </view>
+
+    <view wx:if="{{needMonth}}" class="form-row">
+      <text class="lbl">{{exportType==='SETTLEMENT' ? '结算期间（可选）' : '施工月份'}}</text>
+      <picker mode="date" fields="month" value="{{month}}" bindchange="onMonthChange">
+        <view class="picker-val">{{month}} ▾</view>
+      </picker>
+    </view>
+
+    <view wx:if="{{isOwner}}" class="form-row">
+      <view class="switch-row">
+        <text class="lbl">PII 隐私脱敏（车牌/VIN 自动隐藏中间位）</text>
+        <switch checked="{{maskPii}}" color="#1B7F79" bindchange="onMaskChange" />
+      </view>
+      <input wx:if="{{!maskPii}}" class="input" placeholder="导出明文 PII 必须填写审计原因（老板专属）" value="{{reason}}" bindinput="onReasonInput" />
+    </view>
+    <view wx:else class="notice">当前角色默认开启 PII 脱敏保护；漆工仅可导出本人施工记录。</view>
+
+    <button class="btn-submit" loading="{{submitting}}" bindtap="onExport">生成并审计导出</button>
+  </view>
+
+  <view wx:if="{{lastResult}}" class="card">
+    <view class="sec-head">
+      <text class="sec">本次导出结果（{{lastResult.rowCount}} 行）</text>
+      <button size="mini" class="btn-copy" bindtap="onCopyResult">一键复制内容</button>
+    </view>
+    <view class="meta">文件名：{{lastResult.filename}}</view>
+    <view class="hash-line">SHA-256：{{lastResult.shortSha}}</view>
+    <view class="preview-box">{{lastResult.preview}}</view>
+  </view>
+
+  <view class="card">
+    <view class="sec">导出审计记录（{{history.length}} 条）</view>
+    <view wx:if="{{!history.length}}" class="empty muted">暂无历史导出记录</view>
+    <view wx:for="{{history}}" wx:key="exportId" class="hist-row">
+      <view class="sec-head">
+        <text class="hist-title">{{item.typeLabel}} · {{item.format}}</text>
+        <text class="badge {{item.maskPii ? 'badge-ok' : 'badge-warn'}}">{{item.maskPii ? '已脱敏' : '明文审计'}}</text>
+      </view>
+      <view class="meta">{{item.filename}} · {{item.rowCount}} 行 · 操作人 {{item.actorName}}</view>
+      <view class="hash-line">SHA-256：{{item.shortSha}}</view>
+      <view wx:if="{{item.reason}}" class="meta">原因：{{item.reason}}</view>
+    </view>
+  </view>
+</view>

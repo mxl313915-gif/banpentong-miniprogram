@@ -1,0 +1,11 @@
+.name { font-size: 36rpx; font-weight: 700; color: #17324d; margin-bottom: 8rpx; }
+.section { margin-bottom: 16rpx; font-weight: 600; color: #17324d; }
+.store { display: flex; justify-content: space-between; align-items: center; padding: 26rpx 20rpx; margin-top: 12rpx; border: 2rpx solid #dce3e8; border-radius: 12rpx; }
+.store.active { border-color: #1b7f79; background: #e6f4f2; }
+.check { color: #1b7f79; font-size: 24rpx; }
+.dev-ops-card { background: linear-gradient(135deg, #17324d 0%, #1d4b6e 100%); color: #fff; }
+.dev-ops-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10rpx; }
+.dev-ops-title { font-size: 30rpx; font-weight: 700; color: #fff; }
+.dev-ops-badge { font-size: 20rpx; padding: 4rpx 12rpx; border-radius: 999rpx; background: rgba(126, 242, 228, 0.22); color: #7ef2e4; }
+.dev-ops-sub { font-size: 24rpx; color: rgba(255, 255, 255, 0.85); line-height: 1.45; }
+.logout { margin-top: 40rpx; background: #fff; color: #b54747; }

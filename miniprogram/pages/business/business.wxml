@@ -1,0 +1,97 @@
+<view class="container">
+  <view class="card">
+    <view class="sec">施工管理</view>
+    <view class="row" data-url="/pages/work-register/work-register" bindtap="go">
+      <view>
+        <view class="name">作业登记</view>
+        <view class="desc">登记完工车辆、部件与特殊小件照片</view>
+      </view>
+      <text class="arrow">›</text>
+    </view>
+    <view class="row" data-url="/pages/work-history/work-history" bindtap="go">
+      <view>
+        <view class="name">施工记录</view>
+        <view class="desc">按月查询施工明细与板块计算结果</view>
+      </view>
+      <text class="arrow">›</text>
+    </view>
+    <view class="row" data-url="/pages/work-history/work-history?status=PENDING_RULE" bindtap="go">
+      <view>
+        <view class="name">待定·无规则记录</view>
+        <view class="desc">查看合同规则空档期登记的事实记录</view>
+      </view>
+      <text class="arrow">›</text>
+    </view>
+    <view class="row" data-url="/pages/reworks/reworks" bindtap="go">
+      <view>
+        <view class="name">质量返工记录</view>
+        <view class="desc">查看返工申请与老板核实结果（不计板块数）</view>
+      </view>
+      <text class="arrow">›</text>
+    </view>
+    <view class="row last" data-url="/pages/exports/exports" bindtap="go">
+      <view>
+        <view class="name">数据导出与审计</view>
+        <view class="desc">按权限导出脱敏 CSV/JSON 与 SHA-256 校验留痕</view>
+      </view>
+      <text class="arrow">›</text>
+    </view>
+  </view>
+
+  <view wx:if="{{canViewSettlement}}" class="card">
+    <view class="sec">清单与结算（老板 / 业务员）</view>
+    <view class="row" data-url="/pages/manifest/manifest" bindtap="go">
+      <view>
+        <view class="name">月度施工清单</view>
+        <view class="desc">互斥统计桶预览、发布版本（R）、关账与授权重开</view>
+      </view>
+      <text class="arrow">›</text>
+    </view>
+    <view class="row" data-url="/pages/settlement/settlement" bindtap="go">
+      <view>
+        <view class="name">4S 店结算数据</view>
+        <view class="desc">录入结算版本（替换/增量/更正/细化）与有效集合 S</view>
+      </view>
+      <text class="arrow">›</text>
+    </view>
+    <view class="row last" data-url="/pages/reconciliation/reconciliation" bindtap="go">
+      <view>
+        <view class="name">对账看板与 G6 快照</view>
+        <view class="desc">G5 追回/少结/多结（E/P/N）、差异叶子分配与双摘要链校验</view>
+      </view>
+      <text class="arrow">›</text>
+    </view>
+  </view>
+
+  <view wx:if="{{isOwner}}" class="card">
+    <view class="sec">经销商管理（老板）</view>
+    <view class="row" data-url="/pages/stores/stores" bindtap="go">
+      <view>
+        <view class="name">门店管理</view>
+        <view class="desc">新建与维护合作门店档案</view>
+      </view>
+      <text class="arrow">›</text>
+    </view>
+    <view class="row" data-url="/pages/staff/staff" bindtap="go">
+      <view>
+        <view class="name">员工邀请与权限</view>
+        <view class="desc">生成邀请码、分配/撤销门店权限与停用账号</view>
+      </view>
+      <text class="arrow">›</text>
+    </view>
+    <view class="row" data-url="/pages/contract-rules/contract-rules" bindtap="go">
+      <view>
+        <view class="name">合同规则管理</view>
+        <view class="desc">配置部件板块数、特殊小件与生效版本</view>
+      </view>
+      <text class="arrow">›</text>
+    </view>
+    <view class="row last" data-url="/pages/approvals/approvals" bindtap="go">
+      <view>
+        <view class="name">审批中心（补录 / 更正）</view>
+        <view class="desc">处理超期补录与已提交记录更正审批</view>
+      </view>
+      <text class="arrow">›</text>
+    </view>
+  </view>
+</view>

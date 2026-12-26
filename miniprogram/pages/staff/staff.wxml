@@ -1,0 +1,53 @@
+<view class="container">
+  <button class="btn-primary add-btn" bindtap="onToggleInvite">{{showInvite ? '收起邀请表单' : '＋ 邀请新员工（漆工 / 业务员）'}}</button>
+
+  <view wx:if="{{showInvite}}" class="card">
+    <view class="sec">生成员工邀请码</view>
+    <view class="role-row">
+      <view class="role-btn {{inviteRole === 'PAINTER' ? 'on' : ''}}" data-role="PAINTER" bindtap="onPickRole">漆工</view>
+      <view class="role-btn {{inviteRole === 'SALESPERSON' ? 'on' : ''}}" data-role="SALESPERSON" bindtap="onPickRole">业务员</view>
+    </view>
+    <input class="input" placeholder="员工姓名（可选）" value="{{inviteeName}}" bindinput="onNameInput" />
+    <view class="muted small" style="margin-bottom:10rpx;">勾选授权门店：</view>
+    <checkbox-group bindchange="onInviteStoresChange">
+      <label wx:for="{{stores}}" wx:key="storeId" class="chk-row">
+        <checkbox value="{{item.storeId}}" checked="{{true}}" color="#1B7F79" />
+        <text>{{item.name}}</text>
+      </label>
+    </checkbox-group>
+    <button class="btn-primary" style="margin-top:20rpx;" loading="{{submitting}}" disabled="{{submitting}}" bindtap="onCreateInvite">生成 8 位邀请码</button>
+  </view>
+
+  <view class="card">
+    <view class="sec">团队成员与门店授权（撤权立即生效）</view>
+    <view wx:for="{{members}}" wx:key="userId" class="mem">
+      <view class="mem-head">
+        <view>
+          <text class="mem-name">{{item.name}}</text>
+          <text class="role-tag">{{item.roleText}}</text>
+        </view>
+        <text class="status-btn {{item.status === 'ACTIVE' ? '' : 'off'}}" data-id="{{item.userId}}" data-status="{{item.status}}" bindtap="onToggleStatus">
+          {{item.status === 'ACTIVE' ? '已启用（点此停用）' : '已停用（点此启用）'}}
+        </text>
+      </view>
+      <view class="muted small">已授权：{{item.storeNames}}</view>
+      <view class="chip-row">
+        <view wx:for="{{stores}}" wx:for-item="st" wx:key="storeId"
+          class="chip" data-user-id="{{item.userId}}" data-store-id="{{st.storeId}}" bindtap="onToggleMemberStore">
+          切换：{{st.name}}
+        </view>
+      </view>
+    </view>
+  </view>
+
+  <view wx:if="{{invitations.length}}" class="card">
+    <view class="sec">近期邀请码</view>
+    <view wx:for="{{invitations}}" wx:key="invitationId" class="inv-row">
+      <view>
+        <text class="inv-code">{{item.inviteCode}}</text>
+        <text class="muted small"> · {{item.roleText}} · {{item.status}}</text>
+      </view>
+      <text wx:if="{{item.status === 'ACTIVE'}}" class="revoke" data-id="{{item.invitationId}}" bindtap="onRevokeInvite">撤销</text>
+    </view>
+  </view>
+</view>

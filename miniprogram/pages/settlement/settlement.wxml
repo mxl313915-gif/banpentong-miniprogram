@@ -1,0 +1,90 @@
+<view class="container">
+  <view class="card">
+    <view class="filter-row">
+      <picker mode="selector" range="{{stores}}" range-key="storeName" value="{{storeIdx}}" bindchange="onStoreChange">
+        <view class="pill">{{currentStoreName || '选择门店'}} ▾</view>
+      </picker>
+      <picker mode="date" fields="month" value="{{period}}" bindchange="onPeriodChange">
+        <view class="pill">结算期 {{period}} ▾</view>
+      </picker>
+    </view>
+    <view class="banner">
+      <view class="label">4S 当前有效结算总量 S（绝不重复累加历史版本）</view>
+      <view class="s-row">
+        <text class="s-val">{{effectiveTotalText}}</text>
+        <text class="s-unit">板块</text>
+      </view>
+      <view class="sub-note">
+        当前有效版本 {{effectiveVersionCount}} 个 · 未分解细化余额池 {{unrefinedPoolText}} 板块
+      </view>
+    </view>
+  </view>
+
+  <view class="card">
+    <view class="sec">录入 4S 结算数据（PRD 第12章）</view>
+    <view class="form-row">
+      <text class="form-lbl">修正关系</text>
+      <picker mode="selector" range="{{relationOptions}}" range-key="label" value="{{relationIdx}}" bindchange="onRelationChange">
+        <view class="picker-val">{{relationOptions[relationIdx].label}} ▾</view>
+      </picker>
+    </view>
+
+    <view wx:if="{{needTarget}}" class="form-row">
+      <text class="form-lbl">目标有效版本</text>
+      <picker wx:if="{{effectiveTargets.length}}" mode="selector" range="{{effectiveTargets}}" range-key="label" value="{{targetIdx}}" bindchange="onTargetChange">
+        <view class="picker-val">{{effectiveTargets[targetIdx].label}} ▾</view>
+      </picker>
+      <view wx:else class="picker-val muted">当前结算期无可选有效版本</view>
+    </view>
+
+    <view class="form-row">
+      <text class="form-lbl">结算板块数</text>
+      <input class="input" type="{{relationType==='CORRECTION' ? 'text' : 'digit'}}" placeholder="{{relationType==='CORRECTION' ? '支持负数，如 -5.50' : '如 100 或 35.50'}}" value="{{totalQty}}" bindinput="onQtyInput" />
+    </view>
+
+    <view class="form-row">
+      <text class="form-lbl">对应施工月</text>
+      <view class="inline-row">
+        <picker mode="date" fields="month" value="{{workMonth || period}}" bindchange="onWorkMonthChange">
+          <view class="picker-val">{{workMonth || '不指定（跨月/混合）'}} ▾</view>
+        </picker>
+        <text wx:if="{{workMonth}}" class="clear-link" bindtap="onClearWorkMonth">清空</text>
+      </view>
+    </view>
+
+    <view wx:if="{{relationType==='INCREMENT'}}" class="form-row">
+      <text class="form-lbl">防重来源标识</text>
+      <input class="input" placeholder="必填，如 4S-202612-SUPP-01" value="{{sourceKey}}" bindinput="onSourceKeyInput" />
+    </view>
+
+    <view class="form-row">
+      <text class="form-lbl">原因/说明</text>
+      <input class="input" placeholder="{{needReason ? '全量替换/指定更正必填原因' : '选填备注'}}" value="{{reason}}" bindinput="onReasonInput" />
+    </view>
+
+    <button class="btn-submit" loading="{{submitting}}" bindtap="onSubmit">保存结算版本</button>
+  </view>
+
+  <view class="card">
+    <view class="sec">结算版本链（{{versions.length}} 个版本）</view>
+    <view wx:if="{{!versions.length}}" class="empty muted">当前结算期暂无录入记录</view>
+    <view wx:for="{{versions}}" wx:key="settlementVersionId" class="ver-row">
+      <view class="ver-head">
+        <text class="ver-title">V{{item.versionNo}} · {{item.relationLabel}}</text>
+        <text class="badge {{item.isEffective ? 'badge-ok' : 'badge-off'}}">{{item.isEffective ? '当前有效' : '历史已替代'}}</text>
+      </view>
+      <view class="ver-meta">
+        <text>版本总量：{{item.totalQtyText}} 板块</text>
+        <text class="contrib">计入 S：{{item.effectiveContributionText}} 板块</text>
+      </view>
+      <view wx:if="{{item.showPool}}" class="ver-pool">
+        剩余未分解余额池：{{item.remainingPoolText}} 板块（已部分细化，绝不重复计算）
+      </view>
+      <view class="ver-meta">
+        <text>结算期 {{item.period}}{{item.workMonth ? ' · 归属施工月 ' + item.workMonth : ' · 未限定施工月'}}</text>
+      </view>
+      <view wx:if="{{item.sourceKey}}" class="ver-meta">来源标识：{{item.sourceKey}}</view>
+      <view wx:if="{{item.reason}}" class="ver-meta">说明：{{item.reason}}</view>
+    </view>
+  </view>
+</view>

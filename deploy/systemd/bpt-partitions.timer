@@ -1,0 +1,9 @@
+[Unit]
+Description=Run BPT Partition Pre-creation on the 10th of Every Month
+
+[Timer]
+OnCalendar=*-*-10 03:00:00
+Persistent=true
+
+[Install]
+WantedBy=timers.target

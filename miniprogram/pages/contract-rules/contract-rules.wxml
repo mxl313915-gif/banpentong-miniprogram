@@ -1,0 +1,170 @@
+<view class="container">
+  <view class="card pick-row">
+    <text class="muted">当前查看门店</text>
+    <picker mode="selector" range="{{stores}}" range-key="name" value="{{storeIndex}}" bindchange="onStoreChange">
+      <view class="pick-val">{{stores.length ? stores[storeIndex].name : '暂无门店'}} ▾</view>
+    </picker>
+  </view>
+
+  <view wx:if="{{isOwner}}" class="action-bar">
+    <button class="btn-primary action-main" bindtap="onToggleCreate">{{showCreate ? '收起新建版本' : '＋ 发布新合同规则版本'}}</button>
+    <button class="btn-outline action-sub" bindtap="onTogglePartsManager">
+      {{showPartsManager ? '收起部件库' : '自定义部件库（' + activeCatalog.length + '）'}}
+    </button>
+  </view>
+
+  <!-- 租户自定义部件库管理（解决“计件名字太少”需求；遵循 PRD §6.2 仅停用不删除） -->
+  <view wx:if="{{isOwner && showPartsManager}}" class="card">
+    <view class="sec">自定义计件 / 部件库管理</view>
+    <view class="tip-box small">
+      当前共有 {{builtinCount}} 项系统标准部件 + {{customParts.length}} 项本店自定义部件。新增后立即可在下方「合同规则」配置板块数，并同步到漆工登记页；历史使用过的部件仅支持停用，严禁物理删除。
+    </view>
+    <view class="part-add-row">
+      <input class="input part-name-in" placeholder="输入新部件名，如：前轮眉 / 后扰流板" value="{{newPartName}}" bindinput="onNewPartNameInput" />
+      <picker mode="selector" range="{{categories}}" value="{{newPartCategoryIndex}}" bindchange="onNewPartCategoryChange">
+        <view class="cat-pick">{{categories[newPartCategoryIndex]}} ▾</view>
+      </picker>
+    </view>
+    <button class="btn-primary add-part-btn" loading="{{partSubmitting}}" disabled="{{partSubmitting}}" bindtap="onAddCustomPart">＋ 添加到部件库</button>
+
+    <view class="sub-sec">自定义部件列表（{{customParts.length}} 项）</view>
+    <view wx:if="{{!customParts.length}}" class="muted small empty-inline">暂无自定义部件，可在上方随时添加</view>
+    <view wx:for="{{customParts}}" wx:key="id" class="custom-part-row">
+      <view class="custom-part-info">
+        <text class="cp-name {{item.status === 'INACTIVE' ? 'cp-disabled' : ''}}">{{item.name}}</text>
+        <text class="cp-tag">{{item.categoryName}}</text>
+        <text wx:if="{{item.status === 'INACTIVE'}}" class="cp-tag cp-tag-off">已停用</text>
+      </view>
+      <view
+        class="cp-action {{item.status === 'ACTIVE' ? 'cp-stop' : 'cp-enable'}}"
+        data-id="{{item.id}}"
+        data-name="{{item.name}}"
+        data-status="{{item.status}}"
+        bindtap="onToggleCustomPartStatus"
+      >
+        {{item.status === 'ACTIVE' ? '停用' : '重新启用'}}
+      </view>
+    </view>
+  </view>
+
+  <!-- 发布新规则版本（自动继承当前版本，避免误覆盖） -->
+  <view wx:if="{{isOwner && showCreate}}" class="card">
+    <view class="sec">发布新规则版本（不可变，支持 6 位小数）</view>
+    <view wx:if="{{inheritedTip}}" class="inherit-tip small">{{inheritedTip}}</view>
+
+    <view class="row-2col">
+      <view class="field col-grow">
+        <text class="label">合同项目名称</text>
+        <input class="input" placeholder="例如：喷漆 / 大包喷漆" value="{{projectName}}" bindinput="onProjectNameInput" />
+      </view>
+      <view class="field col-code">
+        <text class="label">项目编码</text>
+        <input class="input" placeholder="PAINT" value="{{projectCode}}" bindinput="onProjectCodeInput" />
+      </view>
+    </view>
+
+    <view class="row-2col">
+      <view class="field col-grow">
+        <text class="label">生效日期</text>
+        <picker mode="date" value="{{validFrom}}" bindchange="onDateChange">
+          <view class="input">{{validFrom}}</view>
+        </picker>
+      </view>
+      <view class="field col-code">
+        <text class="label">合同条款号（选填）</text>
+        <input class="input" placeholder="如：第3.2条" value="{{clauseNo}}" bindinput="onClauseNoInput" />
+      </view>
+    </view>
+
+    <view class="field">
+      <text class="label">内部参考单价（元/板块，选填；PRD §6.8 仅作估算不参与对账）</text>
+      <input class="input" type="digit" placeholder="可留空，例如：260" value="{{unitPrice}}" bindinput="onUnitPriceInput" />
+    </view>
+
+    <view class="field">
+      <text class="label">发布/修改原因（PRD §6.3 必填）</text>
+      <input class="input" placeholder="例如：新增前轮眉与后扰流板计件规则" value="{{changeReason}}" bindinput="onReasonInput" />
+    </view>
+
+    <view class="switch-row">
+      <text class="small">回溯截断旧版本有效期至生效日前一天（PRD §6.5）</text>
+      <switch checked="{{allowTruncate}}" color="#1B7F79" bindchange="onTruncateChange" />
+    </view>
+
+    <view class="sec-row">
+      <text class="sec" style="margin-bottom:0;">部件板块数配置（共 {{draftRows.length}} 项）</text>
+      <text class="link-mini" bindtap="onTogglePartsManager">＋ 新增部件</text>
+    </view>
+
+    <view wx:for="{{draftRows}}" wx:key="partId" class="part-edit {{!item.enabled ? 'part-edit-off' : ''}}">
+      <switch checked="{{item.enabled}}" color="#1B7F79" data-index="{{index}}" bindchange="onToggleEnabled" />
+      <view class="part-meta">
+        <view class="pname-line">
+          <text class="pname">{{item.name}}</text>
+          <text wx:if="{{item.isCustom}}" class="badge-custom">自定义</text>
+        </view>
+        <view class="part-sub-line">
+          <text class="muted tiny">{{item.categoryName}}</text>
+          <text
+            wx:if="{{item.enabled}}"
+            class="special-chip {{item.isSpecial ? 'special-chip-on' : ''}}"
+            data-index="{{index}}"
+            bindtap="onToggleSpecial"
+          >{{item.isSpecial ? '特殊小件·必拍' : '普通部件'}}</text>
+        </view>
+      </view>
+      <input
+        class="qty-in"
+        type="digit"
+        disabled="{{!item.enabled}}"
+        value="{{item.panelCount}}"
+        data-index="{{index}}"
+        bindinput="onQtyInput"
+      />
+    </view>
+
+    <button class="btn-primary" style="margin-top:20rpx;" loading="{{submitting}}" disabled="{{submitting}}" bindtap="onPublish">确认发布新版本</button>
+  </view>
+
+  <!-- 合同规则版本列表（可展开核对逐项部件明细） -->
+  <view wx:for="{{versions}}" wx:key="ruleVersionId" class="card">
+    <view class="ver-head" data-index="{{index}}" bindtap="onToggleVersionExpand">
+      <view class="ver-title-wrap">
+        <text class="ver-title">{{item.projectName}} · V{{item.versionNo}}</text>
+        <text class="code-pill">{{item.projectCode}}</text>
+        <text wx:if="{{item.phaseLabel}}" class="code-pill">{{item.phaseLabel}}</text>
+      </view>
+      <text class="muted small">{{item.validFrom}} 起{{item.validTo ? '至 ' + item.validTo + ' 前' : '（长期有效）'}}</text>
+    </view>
+
+    <view wx:if="{{item.clauseNo || item.unitPrice}}" class="meta-line small muted">
+      <text wx:if="{{item.clauseNo}}">条款：{{item.clauseNo}}</text>
+      <text wx:if="{{item.clauseNo && item.unitPrice}}"> ｜ </text>
+      <text wx:if="{{item.unitPrice}}">参考单价：¥{{item.unitPrice}}/板块</text>
+    </view>
+    <view wx:if="{{item.changeReason}}" class="muted small reason-line">原因：{{item.changeReason}}</view>
+
+    <view class="ver-foot">
+      <view class="map-count small" data-index="{{index}}" bindtap="onToggleVersionExpand">
+        已配置 {{item.mappings.length}} 项部件 · {{item.expanded ? '收起明细 ▴' : '展开明细 ▾'}}
+      </view>
+      <text wx:if="{{isOwner}}" class="link-mini" data-index="{{index}}" bindtap="onUseVersionAsTemplate">以此新建</text>
+    </view>
+
+    <view wx:if="{{item.expanded}}" class="mapping-list">
+      <view wx:for="{{item.mappings}}" wx:for-item="m" wx:key="mappingId" class="mapping-row">
+        <view class="mapping-left">
+          <text class="mapping-name">{{m.partName}}</text>
+          <text class="mapping-cat">{{m.categoryName}}</text>
+          <text wx:if="{{m.isSpecial}}" class="badge-special">特殊小件·必拍</text>
+        </view>
+        <view class="mapping-right">
+          <text class="mapping-qty">{{m.display2}} 板块</text>
+          <text wx:if="{{m.exactQty}}" class="mapping-exact">精确 {{m.exactQty}}</text>
+        </view>
+      </view>
+    </view>
+  </view>
+
+  <view wx:if="{{!versions.length}}" class="empty muted">该门店暂无合同规则版本</view>
+</view>

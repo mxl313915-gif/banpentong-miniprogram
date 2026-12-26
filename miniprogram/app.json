@@ -1,0 +1,44 @@
+{
+  "pages": [
+    "pages/home/home",
+    "pages/business/business",
+    "pages/messages/messages",
+    "pages/profile/profile",
+    "pages/login/login",
+    "pages/work-register/work-register",
+    "pages/work-history/work-history",
+    "pages/work-detail/work-detail",
+    "pages/stores/stores",
+    "pages/staff/staff",
+    "pages/contract-rules/contract-rules",
+    "pages/approvals/approvals",
+    "pages/reworks/reworks",
+    "pages/manifest/manifest",
+    "pages/settlement/settlement",
+    "pages/reconciliation/reconciliation",
+    "pages/exports/exports",
+    "pages/platform-ops/platform-ops"
+  ],
+  "window": {
+    "navigationBarTitleText": "钣喷通",
+    "navigationBarBackgroundColor": "#17324D",
+    "navigationBarTextStyle": "white",
+    "backgroundColor": "#F5F7FA",
+    "backgroundTextStyle": "light"
+  },
+  "tabBar": {
+    "color": "#6B7785",
+    "selectedColor": "#1B7F79",
+    "backgroundColor": "#FFFFFF",
+    "borderStyle": "black",
+    "list": [
+      { "pagePath": "pages/home/home", "text": "首页" },
+      { "pagePath": "pages/business/business", "text": "业务" },
+      { "pagePath": "pages/messages/messages", "text": "消息" },
+      { "pagePath": "pages/profile/profile", "text": "我的" }
+    ]
+  },
+  "style": "v2",
+  "lazyCodeLoading": "requiredComponents",
+  "sitemapLocation": "sitemap.json"
+}

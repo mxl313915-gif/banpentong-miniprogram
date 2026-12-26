@@ -1,0 +1,119 @@
+<view class="container">
+  <view class="notice">
+    前端板块数仅供预览；提交后以服务器按有效合同规则计算的结果为准。
+  </view>
+
+  <view class="card">
+    <view class="section-title">车辆信息</view>
+    <view class="field">
+      <text class="label">车牌号</text>
+      <input class="input" maxlength="12" placeholder="例如：沪A12345" value="{{form.licensePlate}}" data-field="licensePlate" bindinput="onFieldInput" />
+    </view>
+    <view class="field">
+      <text class="label">VIN / 大架号</text>
+      <input class="input" maxlength="17" placeholder="无车牌时填写" value="{{form.vin}}" data-field="vin" bindinput="onFieldInput" />
+    </view>
+    <view class="field two-column">
+      <view class="half">
+        <text class="label">品牌（可选）</text>
+        <input class="input" maxlength="40" value="{{form.brand}}" data-field="brand" bindinput="onFieldInput" />
+      </view>
+      <view class="half">
+        <text class="label">车型（可选）</text>
+        <input class="input" maxlength="40" value="{{form.model}}" data-field="model" bindinput="onFieldInput" />
+      </view>
+    </view>
+    <view class="field">
+      <text class="label">维修工单号（可选）</text>
+      <input class="input" maxlength="50" value="{{form.workOrderNo}}" data-field="workOrderNo" bindinput="onFieldInput" />
+    </view>
+    <view class="field">
+      <text class="label">车辆身份照片（无车牌且无 VIN 时必填，PRD §7.2）</text>
+      <view class="photo-row">
+        <view wx:if="{{identityPhoto}}" class="photo-box">
+          <image class="photo-img" src="{{identityPhoto.localPath}}" mode="aspectFill" />
+          <view wx:if="{{identityPhoto.uploading}}" class="photo-mask">上传中</view>
+          <view wx:else class="photo-del" bindtap="onRemoveIdentityPhoto">×</view>
+        </view>
+        <view wx:else class="photo-add" bindtap="onChooseIdentityPhoto">＋</view>
+      </view>
+    </view>
+    <view class="field">
+      <text class="label">施工完成日期</text>
+      <picker mode="date" end="{{today}}" value="{{form.completedDate}}" bindchange="onDateChange">
+        <view class="picker">{{form.completedDate || '请选择日期'}}</view>
+      </picker>
+    </view>
+    <view wx:if="{{isBackfill}}" class="field">
+      <view class="notice warn">该日期距今天超过 3 个自然日，属于超期补录（PRD §8.2），须填写补录原因并提交老板审批。</view>
+      <text class="label">超期补录原因（必填）</text>
+      <textarea class="textarea" maxlength="300" placeholder="请说明未能及时登记的原因" value="{{form.backfillReason}}" data-field="backfillReason" bindinput="onFieldInput" />
+    </view>
+  </view>
+
+  <view class="card">
+    <view class="section-row">
+      <view class="section-title">施工部件（可多选）</view>
+      <view class="count-box">
+        <text class="selected-count">已选 {{selectedPartIds.length}} 项</text>
+        <text wx:if="{{selectedPartIds.length}}" class="link" bindtap="onClearParts">清空</text>
+      </view>
+    </view>
+
+    <view wx:if="{{noRuleHint && !loadingParts}}" class="notice warn">该门店在所选日期暂无有效合同规则。仍可登记施工事实，板块数将标记为“待定”，由店端确认时核对。</view>
+    <view wx:if="{{loadingParts}}" class="empty">正在加载门店合同部件…</view>
+    <view wx:elif="{{partsError}}" class="empty error">
+      <text>{{partsError}}</text>
+      <button size="mini" class="retry" bindtap="loadParts">重试</button>
+    </view>
+    <checkbox-group wx:else bindchange="onPartsChange">
+      <view wx:for="{{partGroups}}" wx:key="name" class="part-group">
+        <view class="group-head">
+          <text class="group-title">{{item.name}}（{{item.checkedCount}}/{{item.parts.length}}）</text>
+          <text class="link" data-name="{{item.name}}" bindtap="onToggleGroup">{{item.allChecked ? '取消全选' : '全选'}}</text>
+        </view>
+        <label wx:for="{{item.parts}}" wx:for-item="part" wx:key="id" class="part-item">
+          <checkbox value="{{part.id}}" checked="{{part.checked}}" color="#1B7F79" />
+          <view class="part-main">
+            <text>{{part.name}}</text>
+            <text wx:if="{{part.isSpecial}}" class="tag">特殊小件</text>
+          </view>
+          <text class="part-count {{part.hasRule ? '' : 'pending'}}">{{part.hasRule ? part.panelCount + ' 板块' : '待定'}}</text>
+        </label>
+      </view>
+    </checkbox-group>
+  </view>
+
+  <view wx:if="{{specialItems.length}}" class="card">
+    <view class="section-title">特殊小件照片（必填）</view>
+    <view class="photo-tip">每个特殊小件至少 1 张照片，需能证明车辆身份与具体部件；最多 {{maxPhotos}} 张。</view>
+    <view wx:for="{{specialItems}}" wx:key="id" wx:for-item="sp" class="special-block">
+      <view class="special-name">{{sp.name}}</view>
+      <view class="photo-row">
+        <view wx:for="{{sp.photos}}" wx:key="localPath" wx:for-item="ph" wx:for-index="pi" class="photo-box">
+          <image class="photo-img" src="{{ph.localPath}}" mode="aspectFill" data-part-id="{{sp.id}}" data-index="{{pi}}" bindtap="onPreviewPhoto" />
+          <view wx:if="{{ph.uploading}}" class="photo-mask">上传中</view>
+          <view wx:else class="photo-del" data-part-id="{{sp.id}}" data-index="{{pi}}" bindtap="onRemovePhoto">×</view>
+        </view>
+        <view wx:if="{{sp.photos.length < maxPhotos}}" class="photo-add" data-part-id="{{sp.id}}" bindtap="onChoosePhoto">＋</view>
+      </view>
+    </view>
+  </view>
+
+  <view class="card summary">
+    <text class="summary-label">预计板块数</text>
+    <text class="summary-value">{{previewPanelCount}}</text>
+    <text class="summary-unit">板块</text>
+    <text wx:if="{{pendingCount}}" class="summary-pending">另有 {{pendingCount}} 项无合同规则，板块数待定（不含在上方数字内）</text>
+    <text class="summary-help">固定显示 2 位小数；服务端结果具有最终权威性</text>
+  </view>
+
+  <view class="card">
+    <view class="field no-margin">
+      <text class="label">备注（可选）</text>
+      <textarea class="textarea" maxlength="300" placeholder="补充施工说明" value="{{form.note}}" data-field="note" bindinput="onFieldInput" />
+    </view>
+  </view>
+
+  <button class="btn-primary submit" loading="{{submitting}}" disabled="{{submitting}}" bindtap="submit">提交作业登记</button>
+</view>

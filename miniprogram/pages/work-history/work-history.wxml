@@ -1,0 +1,42 @@
+<view class="container">
+  <view class="toolbar card">
+    <picker mode="date" fields="month" value="{{month}}" end="{{monthEnd}}" bindchange="onMonthChange">
+      <view class="month">{{month}} <text class="arrow">▾</text></view>
+    </picker>
+    <text class="muted">共 {{total}} 条</text>
+  </view>
+
+  <view wx:for="{{items}}" wx:key="id" class="card rec" data-id="{{item.id}}" bindtap="onOpenDetail">
+    <view class="rec-head">
+      <view>
+        <view class="plate">{{item.title}}</view>
+        <view wx:if="{{item.subTitle}}" class="muted small">{{item.subTitle}}</view>
+      </view>
+      <view>
+        <text class="tag {{item.pending ? 'tag-pending' : 'tag-ok'}}">{{item.statusText}}</text>
+        <text wx:if="{{item.backfillTag}}" class="tag tag-pending" style="margin-left:8rpx;">{{item.backfillTag}}</text>
+      </view>
+    </view>
+    <view class="rec-meta muted small">{{item.storeName}} · 完工 {{item.completedDate}}</view>
+    <view class="rec-parts">{{item.partsText}}</view>
+    <view class="rec-foot">
+      <view>
+        <text class="qty {{item.pending && item.panelText === '待定' ? 'qty-pending' : ''}}">{{item.panelText}}</text>
+        <text wx:if="{{item.panelText !== '待定'}}" class="muted small"> 板块</text>
+        <text wx:if="{{item.panelNote}}" class="note-pending"> {{item.panelNote}}</text>
+      </view>
+      <text wx:if="{{item.noPhotoCount}}" class="muted small">{{item.noPhotoCount}} 项无照片凭证</text>
+    </view>
+    <view wx:if="{{item.note}}" class="rec-note muted small">备注：{{item.note}}</view>
+  </view>
+
+  <view wx:if="{{loading}}" class="state muted">加载中…</view>
+  <view wx:elif="{{error}}" class="state error">
+    <text>{{error}}</text>
+    <button size="mini" class="retry" bindtap="onRetry">重试</button>
+  </view>
+  <view wx:elif="{{!items.length}}" class="state muted">本月暂无登记记录</view>
+  <view wx:elif="{{finished}}" class="state muted small">— 已显示全部 —</view>
+
+  <view class="notice-foot muted small">“待定”表示登记时无有效合同规则，由店端确认时核对；正式板块数以服务器计算结果为准。</view>
+</view>

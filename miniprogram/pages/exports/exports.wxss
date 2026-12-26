@@ -1,0 +1,25 @@
+.top-row { display: flex; justify-content: space-between; align-items: center; margin-bottom: 18rpx; }
+.pill { padding: 10rpx 20rpx; border-radius: 999rpx; background: #edf3f7; color: #17324d; font-size: 26rpx; font-weight: 600; }
+.sec-tag { font-size: 21rpx; padding: 6rpx 12rpx; border-radius: 8rpx; background: #e6f4f2; color: #1b7f79; }
+.form-row { margin-bottom: 16rpx; }
+.lbl { display: block; font-size: 24rpx; color: #52606d; margin-bottom: 6rpx; }
+.picker-val { padding: 14rpx 16rpx; border-radius: 10rpx; background: #f5f7fa; color: #17324d; font-size: 26rpx; }
+.fmt-row { display: flex; gap: 14rpx; }
+.fmt-btn { flex: 1; text-align: center; padding: 14rpx 0; border-radius: 10rpx; background: #f5f7fa; color: #3e4c59; font-size: 25rpx; }
+.fmt-btn.active { background: #17324d; color: #fff; font-weight: 600; }
+.switch-row { display: flex; justify-content: space-between; align-items: center; gap: 12rpx; }
+.input { border: 2rpx solid #d9e2ec; border-radius: 10rpx; padding: 14rpx 16rpx; font-size: 25rpx; margin-top: 10rpx; background: #fff; }
+.notice { padding: 12rpx 16rpx; border-radius: 8rpx; background: #f8fafc; color: #52606d; font-size: 23rpx; margin-bottom: 14rpx; }
+.btn-submit { background: #1b7f79; color: #fff; border-radius: 12rpx; margin-top: 8rpx; }
+.sec { font-size: 28rpx; font-weight: 700; color: #17324d; }
+.sec-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10rpx; }
+.btn-copy { background: #17324d; color: #fff; margin: 0; }
+.meta { font-size: 23rpx; color: #6b7785; margin-top: 4rpx; }
+.hash-line { font-size: 21rpx; color: #6b7785; font-family: monospace; margin-top: 4rpx; }
+.preview-box { margin-top: 12rpx; padding: 14rpx; border-radius: 10rpx; background: #f8fafc; font-family: monospace; font-size: 21rpx; color: #17324d; white-space: pre-wrap; word-break: break-all; max-height: 300rpx; overflow: auto; }
+.hist-row { padding: 14rpx 0; border-bottom: 1rpx solid #eef1f4; }
+.hist-title { font-size: 26rpx; font-weight: 600; color: #17324d; }
+.badge { padding: 4rpx 10rpx; border-radius: 8rpx; font-size: 20rpx; }
+.badge-ok { background: #e6f4f2; color: #1b7f79; }
+.badge-warn { background: #fff3dc; color: #a56a00; }
+.empty { text-align: center; padding: 40rpx 0; font-size: 25rpx; }

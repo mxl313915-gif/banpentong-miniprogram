@@ -1,0 +1,6 @@
+.sec { margin-bottom: 12rpx; color: #6b7785; font-size: 24rpx; font-weight: 600; }
+.row { display: flex; align-items: center; justify-content: space-between; padding: 24rpx 0; border-bottom: 2rpx solid #eef1f4; }
+.row.last { border-bottom: none; padding-bottom: 4rpx; }
+.name { font-size: 30rpx; font-weight: 600; color: #17324d; }
+.desc { margin-top: 6rpx; color: #6b7785; font-size: 24rpx; }
+.arrow { color: #aab6bf; font-size: 40rpx; }

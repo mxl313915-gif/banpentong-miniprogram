@@ -1,0 +1,92 @@
+<view class="container">
+  <view class="card filter-card">
+    <view class="filter-row">
+      <picker mode="selector" range="{{stores}}" range-key="storeName" value="{{storeIdx}}" bindchange="onStoreChange">
+        <view class="pill">{{currentStoreName || '选择门店'}} ▾</view>
+      </picker>
+      <picker mode="date" fields="month" value="{{workMonth}}" bindchange="onMonthChange">
+        <view class="pill">{{workMonth}} ▾</view>
+      </picker>
+    </view>
+    <view class="status-banner">
+      <view>
+        <view class="label">正式可申报总量 R（预览 / 已发布）</view>
+        <view class="r-row">
+          <text class="r-val">{{previewTotalText}}</text>
+          <text class="r-unit">板块（预览）</text>
+          <text wx:if="{{published}}" class="pub-tag">{{closeStatusText}} · V{{currentVersionNo}}（R={{publishedTotalText}}）</text>
+          <text wx:else class="pub-tag draft">未发布版本</text>
+        </view>
+      </view>
+    </view>
+    <view class="bucket-grid">
+      <view class="bucket-item {{activeBucket==='ALL'?'active':''}}" data-bucket="ALL" bindtap="onBucketTap">
+        <text class="b-num">{{allItems.length}}</text>
+        <text class="b-lbl">全部明细</text>
+      </view>
+      <view class="bucket-item {{activeBucket==='FORMAL'?'active':''}}" data-bucket="FORMAL" bindtap="onBucketTap">
+        <text class="b-num ok">{{counts.FORMAL}}</text>
+        <text class="b-lbl">正式入单</text>
+      </view>
+      <view class="bucket-item {{activeBucket==='PENDING_RULE'?'active':''}}" data-bucket="PENDING_RULE" bindtap="onBucketTap">
+        <text class="b-num warn">{{counts.PENDING_RULE}}</text>
+        <text class="b-lbl">待定无规则</text>
+      </view>
+      <view class="bucket-item {{activeBucket==='DEFERRED'?'active':''}}" data-bucket="DEFERRED" bindtap="onBucketTap">
+        <text class="b-num warn">{{counts.DEFERRED}}</text>
+        <text class="b-lbl">暂缓待补齐</text>
+      </view>
+      <view class="bucket-item {{activeBucket==='EXCLUDED'?'active':''}}" data-bucket="EXCLUDED" bindtap="onBucketTap">
+        <text class="b-num muted">{{counts.EXCLUDED}}</text>
+        <text class="b-lbl">排除作废</text>
+      </view>
+    </view>
+    <view class="rework-note">当月已核实质量返工：{{counts.REWORK}} 单（独立非计费桶，不增加正式板块数 R）</view>
+  </view>
+
+  <view wx:if="{{isOwner}}" class="card">
+    <view class="sec">老板操作（不可变版本 + CAS）</view>
+    <input class="input" placeholder="填写发布 / 修订 / 关账 / 重开原因（重开必填）" value="{{actionReason}}" bindinput="onReasonInput" />
+    <view class="btn-row">
+      <button wx:if="{{!published || closeStatus !== 'CLOSED'}}" class="btn-ok" size="mini" loading="{{submitting}}" bindtap="onPublish">
+        {{published ? '修订发布新版本' : '发布正式清单 V1'}}
+      </button>
+      <button wx:if="{{published && closeStatus !== 'CLOSED'}}" class="btn-dark" size="mini" loading="{{submitting}}" bindtap="onClose">
+        月度关账
+      </button>
+      <button wx:if="{{published && closeStatus === 'CLOSED'}}" class="btn-warn" size="mini" loading="{{submitting}}" bindtap="onReopen">
+        授权重新开启
+      </button>
+    </view>
+  </view>
+
+  <view class="card">
+    <view class="sec">互斥统计桶明细（{{filteredItems.length}} 条）</view>
+    <view wx:if="{{!filteredItems.length}}" class="empty muted">当前筛选桶暂无记录</view>
+    <view wx:for="{{filteredItems}}" wx:key="itemVersionId" class="item-row" data-id="{{item.workRecordId}}" bindtap="goDetail">
+      <view class="item-head">
+        <text class="plate">{{item.vehicleTitle}} · {{item.partName}}</text>
+        <text class="badge badge-{{item.bucket}}">{{item.bucketLabel}}</text>
+      </view>
+      <view class="item-meta">
+        <text>{{item.completedDate}} · 漆工 {{item.painterName}}</text>
+        <text class="qty-txt">{{item.qtyText}} 板块</text>
+      </view>
+      <view wx:if="{{item.reasonText}}" class="item-reason">原因：{{item.reasonText}}</view>
+    </view>
+  </view>
+
+  <view wx:if="{{versions.length}}" class="card">
+    <view class="sec">历史不可变版本链（{{versions.length}} 个版本）</view>
+    <view wx:for="{{versions}}" wx:key="manifestVersionId" class="ver-row">
+      <view class="item-head">
+        <text class="ver-title">V{{item.versionNo}} · {{item.closeStatusText}}</text>
+        <text class="qty-txt">R = {{item.totalQtyText}} 板块</text>
+      </view>
+      <view class="item-meta">
+        <text>正式 {{item.counts.FORMAL}} / 待定 {{item.counts.PENDING_RULE}} / 暂缓 {{item.counts.DEFERRED}} / 返工 {{item.counts.REWORK}}</text>
+      </view>
+      <view wx:if="{{item.changeReason}}" class="item-meta">说明：{{item.changeReason}}</view>
+    </view>
+  </view>
+</view>

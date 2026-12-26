@@ -1,0 +1,907 @@
+openapi: 3.0.3
+info:
+  title: 钣喷通 REST API（G7 提案草案）
+  version: 0.1.0-draft
+  description: |
+    **状态：提案（PROPOSAL），尚未经项目负责人签核**，对应缺失项 G7-API-001 / G7-API-002 / G7-AUTH-001。
+    设计依据：前端 `request.js`、作业登记页数据需求、冻结 PRD V3.2、ADR-007（待签核）。
+
+    约定：
+    - 正式板块数一律为**固定 6 位小数的十进制字符串**（如 "1.250000"），禁止 JSON number（ADR-007）。
+    - 板块数、有效合同规则均由服务端计算；客户端 `clientPreviewPanelCount` 仅作日志，服务端不信任。
+    - 成功：HTTP 2xx，body `{success:true,data:...}`；失败：非 2xx，body `{success:false,code,message,details?}`。
+    - 鉴权：`Authorization: Bearer <token>`；401 时前端清 Token 并跳登录。
+    - 写接口必须带 `idempotencyKey`，同键同体重放返回首次结果；同键异体返回 409。
+servers:
+  - url: https://api.example.invalid
+security:
+  - bearerAuth: []
+tags:
+  - name: Auth
+  - name: Staff
+  - name: Store
+  - name: ContractRule
+  - name: WorkRecord
+  - name: Rework
+  - name: Manifest
+  - name: Settlement
+  - name: Approval
+  - name: Dashboard
+  - name: Evidence
+paths:
+  /v1/auth/wx-login:
+    post:
+      tags: [Auth]
+      summary: 微信登录换取 Token（提案，G7-AUTH-001）
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [code]
+              properties:
+                code: { type: string, description: wx.login 返回的 code }
+                inviteCode: { type: string, nullable: true, description: 老板生成的员工邀请码（首次加入经销商时传入） }
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/TokenPair' }
+        '404': { $ref: '#/components/responses/Error' }
+  /v1/auth/refresh:
+    post:
+      tags: [Auth]
+      summary: 刷新 Token（提案）
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [refreshToken]
+              properties:
+                refreshToken: { type: string }
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/TokenPair' }
+        '401': { $ref: '#/components/responses/Error' }
+  /v1/auth/logout:
+    post:
+      tags: [Auth]
+      summary: 退出登录（吊销该刷新令牌所在整族）
+      security: []
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                refreshToken: { type: string }
+      responses:
+        '200': { description: 成功 }
+  /v1/me:
+    get:
+      tags: [Auth]
+      summary: 当前用户、角色及可用门店
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/Me' }
+        '401': { $ref: '#/components/responses/Error' }
+  /v1/staff:
+    get:
+      tags: [Staff]
+      summary: 经销商员工、门店授权与有效邀请码列表（仅老板）
+      responses:
+        '200': { description: 成功 }
+  /v1/staff/invitations:
+    post:
+      tags: [Staff]
+      summary: 生成员工邀请码并预配角色与授权门店（仅老板）
+      responses:
+        '201': { description: 创建成功 }
+  /v1/staff/invitations/{invitationId}/revoke:
+    post:
+      tags: [Staff]
+      summary: 撤销未使用的员工邀请码（仅老板）
+      parameters:
+        - name: invitationId
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        '200': { description: 成功 }
+  /v1/staff/{userId}/stores:
+    put:
+      tags: [Staff]
+      summary: 调整员工多门店授权（撤销的门店立即生效，仅老板）
+      parameters:
+        - name: userId
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        '200': { description: 成功 }
+  /v1/staff/{userId}/status:
+    patch:
+      tags: [Staff]
+      summary: 启用或停用员工成员资格（仅老板；停用立即生效）
+      parameters:
+        - name: userId
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        '200': { description: 成功 }
+  /v1/stores:
+    get:
+      tags: [Store]
+      summary: 当前用户已授权门店列表（含 PRD §5.1 完整档案）
+      responses:
+        '200': { description: 成功 }
+    post:
+      tags: [Store]
+      summary: 新建门店（仅老板 DEALER_OWNER）
+      responses:
+        '201': { description: 创建成功 }
+        '403': { $ref: '#/components/responses/Error' }
+  /v1/stores/{storeId}:
+    patch:
+      tags: [Store]
+      summary: 更新门店档案（仅老板；不覆盖合作主体，主体变更另建关系）
+      parameters:
+        - $ref: '#/components/parameters/storeId'
+      responses:
+        '200': { description: 成功 }
+        '403': { $ref: '#/components/responses/Error' }
+  /v1/parts:
+    get:
+      tags: [ContractRule]
+      summary: 公共与本租户的标准及自定义部件库（老板可传 includeInactive=true 查看已停用自定义部件）
+      parameters:
+        - name: includeInactive
+          in: query
+          schema: { type: boolean }
+      responses:
+        '200': { description: 成功 }
+    post:
+      tags: [ContractRule]
+      summary: 新增租户自定义施工部件（仅老板 DEALER_OWNER；写入后立即可在合同规则与作业登记中使用）
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [name]
+              properties:
+                name: { type: string, maxLength: 40 }
+                categoryName: { type: string, maxLength: 24, default: '其他部件' }
+                code: { type: string, maxLength: 32 }
+                sortNo: { type: integer, minimum: 0, maximum: 9999 }
+      responses:
+        '201': { description: 创建成功 }
+        '403': { $ref: '#/components/responses/Error' }
+        '409': { $ref: '#/components/responses/Error' }
+  /v1/parts/{partId}:
+    patch:
+      tags: [ContractRule]
+      summary: 编辑或停用/重新启用租户自定义部件（仅老板；遵循 PRD §6.2 历史使用后仅停用、严禁物理删除；系统标准部件不可改）
+      parameters:
+        - name: partId
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                name: { type: string, maxLength: 40 }
+                categoryName: { type: string, maxLength: 24 }
+                sortNo: { type: integer, minimum: 0, maximum: 9999 }
+                status: { type: string, enum: [ACTIVE, INACTIVE] }
+                reason: { type: string, maxLength: 200 }
+      responses:
+        '200': { description: 更新成功 }
+        '403': { $ref: '#/components/responses/Error' }
+        '404': { $ref: '#/components/responses/Error' }
+        '409': { $ref: '#/components/responses/Error' }
+  /v1/stores/{storeId}/contract-rules:
+    get:
+      tags: [ContractRule]
+      summary: 门店合同项目与规则版本列表
+      parameters:
+        - $ref: '#/components/parameters/storeId'
+      responses:
+        '200': { description: 成功 }
+    post:
+      tags: [ContractRule]
+      summary: 发布新的不可变合同规则版本（仅老板；支持 PRD §6.5 回溯截断旧版本有效期）
+      parameters:
+        - $ref: '#/components/parameters/storeId'
+      responses:
+        '201': { description: 创建成功 }
+        '409': { $ref: '#/components/responses/Error' }
+  /v1/stores/{storeId}/work-record/parts:
+    get:
+      tags: [Store]
+      summary: 漆工登记可选部件（按施工完成日期的有效合同规则）
+      description: |
+        返回全部启用部件。`effectiveDate` 当天命中合同规则的部件 `hasRule=true` 并带板块数；
+        未命中（规则空档/新合同未录入，PRD 6.7）的部件 `hasRule=false`、`panelCount=null`（待定）。
+        漆工仍可选择这些部件登记施工事实（项目负责人 2026-12-11 确认）。
+        每个部件在同一日期只映射到一个合同项目（PRD 6.x），因此部件 id 在响应内唯一。
+      parameters:
+        - $ref: '#/components/parameters/storeId'
+        - name: effectiveDate
+          in: query
+          required: true
+          schema: { type: string, format: date }
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data:
+                        type: object
+                        properties:
+                          items:
+                            type: array
+                            items: { $ref: '#/components/schemas/Part' }
+        '403': { $ref: '#/components/responses/Error' }
+        '404': { $ref: '#/components/responses/Error' }
+  /v1/stores/{storeId}/evidence-photos:
+    post:
+      tags: [Evidence]
+      summary: 上传证据照片（提案，G7-API-002）
+      description: |
+        multipart 上传。服务端记录 `uploadedAt`（服务器时间，不得冒充拍摄时间）；`capturedAt` 仅在 EXIF 可得时返回。
+        照片上传后不可被替换或删除（PRD 7.9）。一张照片可被多个小件引用。
+      parameters:
+        - $ref: '#/components/parameters/storeId'
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [file]
+              properties:
+                file: { type: string, format: binary }
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/EvidencePhoto' }
+        '413': { $ref: '#/components/responses/Error' }
+        '415': { $ref: '#/components/responses/Error' }
+  /v1/work-records:
+    post:
+      tags: [WorkRecord]
+      summary: 提交作业登记
+      description: |
+        规则：
+        1. `licensePlate` 与 `vin` 至少一个；`completedDate` 不得晚于服务器当日（Asia/Shanghai）。
+        2. `partIds` 至少 1 项、不可重复，且均为启用部件；否则 422 `PART_NOT_FOUND`。
+        3. 命中规则且为特殊小件的部件，必须在 `specialPartPhotos` 中有至少 1 张本人在该门店上传的照片，否则 422 `SPECIAL_PART_PHOTO_REQUIRED` / `PHOTO_NOT_FOUND`。
+        4. 板块数由服务端按有效合同规则计算；整喷/局部/半喷不区分，不按面积折算。
+        5. 无有效合同规则的部件允许登记事实（项目负责人 2026-12-11 确认）：该部件 `ruleStatus=NO_EFFECTIVE_RULE`、`panelCount=null`；
+           只要存在此类部件，记录 `status=PENDING_RULE`，`panelCount` 仅汇总已命中部分（全无命中则为 null），不进入正式清单，待店端确认时核对。
+           无规则时无法判定是否特殊小件，照片可选，记 `NO_PHOTO_EVIDENCE`，由确认环节复核。
+        6. 无照片的普通部件记为“无照片凭证”，不阻断。
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/WorkRecordCreate' }
+      responses:
+        '201':
+          description: 创建成功（幂等重放时返回 200 与首次结果）
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/WorkRecord' }
+        '409': { $ref: '#/components/responses/Error' }
+        '422': { $ref: '#/components/responses/Error' }
+    get:
+      tags: [WorkRecord]
+      summary: 我的作业记录（漆工仅能看到自己的数据）
+      parameters:
+        - name: storeId
+          in: query
+          schema: { type: string }
+        - name: dateFrom
+          in: query
+          schema: { type: string, format: date }
+        - name: dateTo
+          in: query
+          schema: { type: string, format: date }
+        - name: page
+          in: query
+          schema: { type: integer, minimum: 1, default: 1 }
+        - name: pageSize
+          in: query
+          schema: { type: integer, minimum: 1, maximum: 100, default: 20 }
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data:
+                        type: object
+                        properties:
+                          items:
+                            type: array
+                            items: { $ref: '#/components/schemas/WorkRecord' }
+                          total: { type: integer }
+                          page: { type: integer }
+                          pageSize: { type: integer }
+  /v1/work-records/{recordId}:
+    get:
+      tags: [WorkRecord]
+      summary: 作业记录详情（含照片短时签名URL、版本轨迹、规则不一致标记）
+      parameters:
+        - name: recordId
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/WorkRecord' }
+        '404': { $ref: '#/components/responses/Error' }
+  /v1/work-records/{recordId}/recalculate-pending:
+    post:
+      tags: [WorkRecord]
+      summary: 待定记录按当前有效合同规则补算（仅老板；追加新版本 + CAS 切换）
+      parameters:
+        - name: recordId
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        '200': { description: 补算成功 }
+        '409': { $ref: '#/components/responses/Error' }
+        '422': { $ref: '#/components/responses/Error' }
+  /v1/work-records/{recordId}/corrections:
+    post:
+      tags: [WorkRecord]
+      summary: 发起已提交记录更正申请（老板/授权业务员；审批通过后原子追加版本 + CAS）
+      parameters:
+        - name: recordId
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        '201': { description: 已提交更正审批 }
+  /v1/work-records/{recordId}/reworks:
+    post:
+      tags: [Rework]
+      summary: 登记我方质量问题返工（关联原记录与原部件，不重复计板块数，PRD §9）
+      parameters:
+        - name: recordId
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        '201': { description: 已创建返工对象，待核实 }
+  /v1/reworks:
+    get:
+      tags: [Rework]
+      summary: 返工记录列表
+      responses:
+        '200': { description: 成功 }
+  /v1/reworks/{reworkId}/verify:
+    post:
+      tags: [Rework]
+      summary: 老板核实返工（VERIFY 确认返工 / CONVERT_TO_NEW 转为新业务 / CANCEL 取消，保留原记录）
+      parameters:
+        - name: reworkId
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        '200': { description: 已核实 }
+  /v1/stores/{storeId}/manifests:
+    get:
+      tags: [Manifest]
+      summary: 门店月度施工清单列表（仅老板/授权业务员）
+      parameters:
+        - $ref: '#/components/parameters/storeId'
+      responses:
+        '200': { description: 成功 }
+  /v1/stores/{storeId}/manifests/{workMonth}/preview:
+    get:
+      tags: [Manifest]
+      summary: 预览指定门店施工归属月份的互斥统计桶与准入明细（PRD §10.3–10.4）
+      parameters:
+        - $ref: '#/components/parameters/storeId'
+        - name: workMonth
+          in: path
+          required: true
+          schema: { type: string, pattern: '^\d{4}-\d{2}$' }
+      responses:
+        '200': { description: 成功 }
+  /v1/stores/{storeId}/manifests/{workMonth}:
+    get:
+      tags: [Manifest]
+      summary: 获取指定门店月份当前已发布清单及历史版本列表
+      parameters:
+        - $ref: '#/components/parameters/storeId'
+        - name: workMonth
+          in: path
+          required: true
+          schema: { type: string, pattern: '^\d{4}-\d{2}$' }
+      responses:
+        '200': { description: 成功 }
+  /v1/stores/{storeId}/manifests/{workMonth}/publish:
+    post:
+      tags: [Manifest]
+      summary: 生成并发布不可变月度清单新版本（仅老板；CAS 切换 current_version_id；已关账须先重开）
+      parameters:
+        - $ref: '#/components/parameters/storeId'
+        - name: workMonth
+          in: path
+          required: true
+          schema: { type: string, pattern: '^\d{4}-\d{2}$' }
+      responses:
+        '201': { description: 发布成功 }
+        '409': { $ref: '#/components/responses/Error' }
+  /v1/stores/{storeId}/manifests/{workMonth}/close:
+    post:
+      tags: [Manifest]
+      summary: 月度清单关账（仅老板；追加只读关账版本 + CAS，PRD §11.5）
+      parameters:
+        - $ref: '#/components/parameters/storeId'
+        - name: workMonth
+          in: path
+          required: true
+          schema: { type: string, pattern: '^\d{4}-\d{2}$' }
+      responses:
+        '200': { description: 关账成功 }
+        '409': { $ref: '#/components/responses/Error' }
+  /v1/stores/{storeId}/manifests/{workMonth}/reopen:
+    post:
+      tags: [Manifest]
+      summary: 授权重新开启已关账清单（仅老板；须填原因；原关账版本永久保留）
+      parameters:
+        - $ref: '#/components/parameters/storeId'
+        - name: workMonth
+          in: path
+          required: true
+          schema: { type: string, pattern: '^\d{4}-\d{2}$' }
+      responses:
+        '200': { description: 已重新开启 }
+  /v1/stores/{storeId}/settlements:
+    get:
+      tags: [Settlement]
+      summary: 查询 4S 店结算数据版本链与有效集合 S（漆工禁止 403，PRD §4.4 / §12.9）
+      parameters:
+        - $ref: '#/components/parameters/storeId'
+        - name: period
+          in: query
+          schema: { type: string, pattern: '^\d{4}-\d{2}$' }
+      responses:
+        '200': { description: 成功 }
+        '403': { $ref: '#/components/responses/Error' }
+    post:
+      tags: [Settlement]
+      summary: 录入或修正 4S 结算数据（INITIAL/REPLACE/INCREMENT/CORRECTION/REFINEMENT，PRD §12.4–12.8）
+      parameters:
+        - $ref: '#/components/parameters/storeId'
+      responses:
+        '201': { description: 已写入新版本并更新有效集合 }
+        '403': { $ref: '#/components/responses/Error' }
+        '409': { $ref: '#/components/responses/Error' }
+        '422': { $ref: '#/components/responses/Error' }
+  /v1/approvals:
+    get:
+      tags: [Approval]
+      summary: 审批列表（仅老板；含超期补录审批）
+      responses:
+        '200': { description: 成功 }
+  /v1/approvals/{approvalId}/decide:
+    post:
+      tags: [Approval]
+      summary: 审批决策（仅老板；遵循不可自审规则，老板例外须填 selfApprovalReasonCode）
+      parameters:
+        - name: approvalId
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        '200': { description: 成功 }
+        '409': { $ref: '#/components/responses/Error' }
+  /v1/dashboard:
+    get:
+      tags: [Dashboard]
+      summary: 首页经营概况（月度板块汇总、待定数、待审批数）
+      responses:
+        '200': { description: 成功 }
+  /v1/messages:
+    get:
+      tags: [Dashboard]
+      summary: 消息中心（施工/材料/结算/系统四类）
+      responses:
+        '200': { description: 成功 }
+  /v1/evidence-photos/{photoId}:
+    get:
+      tags: [Evidence]
+      summary: 通过短时 HMAC 签名 URL 读取证据照片
+      security: []
+      parameters:
+        - name: photoId
+          in: path
+          required: true
+          schema: { type: string }
+        - name: exp
+          in: query
+          required: true
+          schema: { type: integer }
+        - name: sig
+          in: query
+          required: true
+          schema: { type: string }
+      responses:
+        '200': { description: 图片二进制流 }
+        '403': { $ref: '#/components/responses/Error' }
+  /v1/stores/{storeId}/reconciliations:
+    get:
+      tags: [Reconciliation]
+      summary: 查询门店对账范围列表与最新 G6 快照指标（漆工禁止 403，PRD §4.4 / 第13–15章）
+      parameters:
+        - $ref: '#/components/parameters/storeId'
+      responses:
+        '200': { description: 对账范围列表 }
+        '403': { $ref: '#/components/responses/Error' }
+    post:
+      tags: [Reconciliation]
+      summary: 创建对账范围与初始基线 R0/S0（仅老板）
+      parameters:
+        - $ref: '#/components/parameters/storeId'
+      responses:
+        '201': { description: 创建成功 }
+        '403': { $ref: '#/components/responses/Error' }
+  /v1/stores/{storeId}/reconciliations/convert-to-interval:
+    post:
+      tags: [Reconciliation]
+      summary: 月度转累计区间（仅老板；X10 原子幂等转换，E_inh_history 与 E_current 严格分离，PRD §13.8）
+      parameters:
+        - $ref: '#/components/parameters/storeId'
+      responses:
+        '201': { description: 转换完成（重复 conversionEventId 幂等返回首次结果） }
+        '422': { $ref: '#/components/responses/Error' }
+  /v1/stores/{storeId}/reconciliations/{scopeId}:
+    get:
+      tags: [Reconciliation]
+      summary: 查看对账范围详情、G5 候选计算、差异叶子、余额池与 G6 历史快照链（漆工禁止 403）
+      parameters:
+        - $ref: '#/components/parameters/storeId'
+        - { name: scopeId, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        '200': { description: 对账详情 }
+  /v1/stores/{storeId}/reconciliations/{scopeId}/discrepancies:
+    post:
+      tags: [Reconciliation]
+      summary: 登记差异叶子（用于 P 的确定性 FIFO 分配与 SET-03 LIFO 回退）
+      parameters:
+        - $ref: '#/components/parameters/storeId'
+        - { name: scopeId, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        '201': { description: 差异叶子已登记 }
+  /v1/stores/{storeId}/reconciliations/{scopeId}/publish:
+    post:
+      tags: [Reconciliation]
+      summary: 正式发布对账快照（仅老板；G5 引擎 + 3 不变量门禁 + FIFO/LIFO + G6 RFC8785 双摘要原子落库 + CAS）
+      parameters:
+        - $ref: '#/components/parameters/storeId'
+        - { name: scopeId, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        '201': { description: 快照已发布 }
+        '409': { $ref: '#/components/responses/Error' }
+  /v1/stores/{storeId}/reconciliations/{scopeId}/verify-chain:
+    get:
+      tags: [Reconciliation]
+      summary: 执行 PostgreSQL bpt.g6_verify_snapshot_chain 链式全量回放校验
+      parameters:
+        - $ref: '#/components/parameters/storeId'
+        - { name: scopeId, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        '200': { description: 链校验结果 PASS }
+  /v1/stores/{storeId}/reconciliations/{scopeId}/split:
+    post:
+      tags: [Reconciliation]
+      summary: 累计区间拆分为月度（仅老板；校验 U_R >= 0 与 S0 守恒、父级退出当前统计，PRD §13.9）
+      parameters:
+        - $ref: '#/components/parameters/storeId'
+        - { name: scopeId, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        '201': { description: 拆分完成 }
+        '422': { $ref: '#/components/responses/Error' }
+  /v1/stores/{storeId}/reconciliations/{scopeId}/pools/migrate:
+    post:
+      tags: [Reconciliation]
+      summary: 余额池（U_R / U_S_base）原子迁移至子月度范围（仅老板，PRD §13.9.4 / MIG-10/11）
+      parameters:
+        - $ref: '#/components/parameters/storeId'
+        - { name: scopeId, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        '201': { description: 迁移完成 }
+        '422': { $ref: '#/components/responses/Error' }
+  /v1/auth/wx-phone:
+    post:
+      tags: [Auth]
+      summary: 微信小程序手机号授权绑定（PII 哈希+AES-GCM 加密落库，仅回显脱敏号）
+      responses:
+        '200': { description: 绑定成功，返回 phoneMasked }
+        '401': { $ref: '#/components/responses/Error' }
+  /v1/stores/{storeId}/exports:
+    get:
+      tags: [Export]
+      summary: 查询门店数据导出审计记录（含 SHA-256 校验值）
+      parameters:
+        - $ref: '#/components/parameters/storeId'
+      responses:
+        '200': { description: 导出历史列表 }
+    post:
+      tags: [Export]
+      summary: 执行审计化脱敏数据导出（CSV/JSON；漆工禁止导出清单/结算/对账；仅老板可附原因导出明文 PII）
+      parameters:
+        - $ref: '#/components/parameters/storeId'
+      responses:
+        '201': { description: 导出成功，返回内容与 SHA-256 }
+        '403': { $ref: '#/components/responses/Error' }
+  /v1/ops/outbox:
+    get:
+      tags: [Ops]
+      summary: 查看 Outbox 异步事件队列积压与死信状态（仅老板）
+      responses:
+        '200': { description: 队列统计与最近记录 }
+        '403': { $ref: '#/components/responses/Error' }
+  /v1/ops/outbox/retry-failed:
+    post:
+      tags: [Ops]
+      summary: 将 Outbox 死信（FAILED）事件重新入队投递（仅老板）
+      responses:
+        '200': { description: 重试入队数量 }
+        '403': { $ref: '#/components/responses/Error' }
+  /v1/platform/usage:
+    get:
+      tags: [Ops]
+      summary: 平台开发者只读脱敏多租户活跃度与功能使用看板（仅 PLATFORM_ADMIN_OPENIDS 白名单可见，不含任何 PII 明文）
+      responses:
+        '200': { description: 全平台汇总与各老板（租户）脱敏使用指标 }
+        '403': { $ref: '#/components/responses/Error' }
+  /v1/platform/onboarding-codes:
+    get:
+      tags: [Ops]
+      summary: 查询已签发的新老板一次性开通码列表（仅平台开发者白名单）
+      responses:
+        '200': { description: 老板开通码列表 }
+        '403': { $ref: '#/components/responses/Error' }
+    post:
+      tags: [Ops]
+      summary: 签发新老板一次性独立租户开通码（仅平台开发者白名单）
+      responses:
+        '201': { description: 签发成功，返回 8 位开通码 }
+        '403': { $ref: '#/components/responses/Error' }
+  /v1/platform/onboarding-codes/{onboardingId}/revoke:
+    post:
+      tags: [Ops]
+      summary: 撤销尚未使用的老板开通码（仅平台开发者白名单）
+      parameters:
+        - { name: onboardingId, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        '200': { description: 撤销成功 }
+        '403': { $ref: '#/components/responses/Error' }
+        '409': { $ref: '#/components/responses/Error' }
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+  parameters:
+    storeId:
+      name: storeId
+      in: path
+      required: true
+      schema: { type: string }
+  responses:
+    Error:
+      description: 业务/协议错误
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/ErrorBody' }
+  schemas:
+    PlateQty:
+      type: string
+      pattern: '^\d+\.\d{6}$'
+      example: '1.250000'
+      description: 板块数，固定 6 位小数十进制字符串（ADR-007）。
+    Envelope:
+      type: object
+      properties:
+        success: { type: boolean, example: true }
+        data: {}
+    ErrorBody:
+      type: object
+      required: [success, code, message]
+      properties:
+        success: { type: boolean, example: false }
+        code:
+          type: string
+          description: |
+            错误码示例：UNAUTHORIZED, TOKEN_EXPIRED, FORBIDDEN_STORE, VALIDATION_FAILED,
+            PART_NOT_FOUND, PHOTO_NOT_FOUND, SPECIAL_PART_PHOTO_REQUIRED, REFRESH_INVALID, UNSUPPORTED_MEDIA_TYPE, IDEMPOTENCY_CONFLICT, DUPLICATE_RECORD
+        message: { type: string, description: 面向用户的中文提示 }
+        details: { type: object }
+    TokenPair:
+      type: object
+      properties:
+        accessToken: { type: string }
+        refreshToken: { type: string }
+        expiresIn: { type: integer, description: 秒 }
+    Me:
+      type: object
+      properties:
+        userId: { type: string }
+        name: { type: string }
+        roles:
+          type: array
+          items: { type: string, enum: [DEALER_OWNER, SALESPERSON, PAINTER, STORE_STAFF] }
+        stores:
+          type: array
+          items:
+            type: object
+            properties:
+              storeId: { type: string }
+              storeName: { type: string }
+    Part:
+      type: object
+      required: [id, name, panelCount, isSpecial, hasRule]
+      properties:
+        id: { type: string }
+        name: { type: string, example: 前保险杠 }
+        categoryName: { type: string, example: 前部 }
+        hasRule: { type: boolean }
+        panelCount:
+          allOf: [{ $ref: '#/components/schemas/PlateQty' }]
+          nullable: true
+          description: 无有效规则时为 null（待定）
+        isSpecial: { type: boolean, description: 特殊小件（合同约定但 4S 结算系统无对应项目），必须拍照 }
+        contractItemId: { type: string }
+        ruleVersionId: { type: string }
+    EvidencePhoto:
+      type: object
+      properties:
+        photoId: { type: string }
+        uploadedAt: { type: string, format: date-time }
+        capturedAt: { type: string, format: date-time, nullable: true }
+        sha256: { type: string }
+    WorkRecordCreate:
+      type: object
+      required: [idempotencyKey, storeId, vehicle, completedDate, partIds]
+      properties:
+        idempotencyKey: { type: string, maxLength: 64 }
+        storeId: { type: string }
+        vehicle:
+          type: object
+          properties:
+            licensePlate: { type: string, nullable: true, maxLength: 12 }
+            vin: { type: string, nullable: true, pattern: '^[A-HJ-NPR-Z0-9]{17}$' }
+            brand: { type: string, nullable: true, maxLength: 40 }
+            model: { type: string, nullable: true, maxLength: 40 }
+            workOrderNo: { type: string, nullable: true, maxLength: 50 }
+        completedDate: { type: string, format: date, description: 漆工完成喷漆并抛光、达到准备交付状态的日期 }
+        partIds:
+          type: array
+          minItems: 1
+          uniqueItems: true
+          items: { type: string }
+        specialPartPhotos:
+          type: array
+          items:
+            type: object
+            required: [partId, photoIds]
+            properties:
+              partId: { type: string }
+              photoIds:
+                type: array
+                minItems: 1
+                maxItems: 2
+                items: { type: string }
+        note: { type: string, nullable: true, maxLength: 300 }
+        clientPreviewPanelCount:
+          type: string
+          description: 前端预览值（2 位展示），仅供审计，服务端不信任。
+    WorkRecord:
+      type: object
+      properties:
+        id: { type: string }
+        storeId: { type: string }
+        storeName: { type: string }
+        vehicle:
+          type: object
+          properties:
+            licensePlate: { type: string, nullable: true }
+            vin: { type: string, nullable: true }
+            brand: { type: string, nullable: true }
+            model: { type: string, nullable: true }
+        completedDate: { type: string, format: date }
+        status:
+          type: string
+          enum: [CALCULATED, PENDING_RULE]
+        panelCount:
+          allOf: [{ $ref: '#/components/schemas/PlateQty' }]
+          nullable: true
+        ruleVersionIds:
+          type: array
+          items: { type: string }
+        parts:
+          type: array
+          items:
+            type: object
+            properties:
+              partId: { type: string }
+              name: { type: string }
+              ruleStatus: { type: string, enum: [MATCHED, NO_EFFECTIVE_RULE] }
+              panelCount:
+                allOf: [{ $ref: '#/components/schemas/PlateQty' }]
+                nullable: true
+              evidenceStatus: { type: string, enum: [HAS_PHOTO, NO_PHOTO_EVIDENCE] }
+        note: { type: string, nullable: true }
+        createdAt: { type: string, format: date-time }

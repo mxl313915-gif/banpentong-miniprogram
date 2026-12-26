@@ -1,0 +1,7 @@
+.head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10rpx; }
+.plate { font-size: 32rpx; font-weight: 700; color: #17324d; }
+.tag { padding: 4rpx 12rpx; border-radius: 8rpx; background: #fff3dc; color: #a56a00; font-size: 22rpx; }
+.meta { color: #6b7785; font-size: 24rpx; margin-top: 6rpx; }
+.reason { margin-top: 12rpx; color: #3e4c59; line-height: 1.5; }
+.link { margin-top: 16rpx; color: #1b7f79; font-size: 24rpx; text-align: right; }
+.empty { padding: 80rpx 0; text-align: center; }

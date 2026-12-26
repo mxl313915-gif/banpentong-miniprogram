@@ -1,0 +1,7 @@
+.add-btn { margin-bottom: 24rpx; }
+.sec { margin-bottom: 16rpx; font-weight: 700; color: #17324d; }
+.input { height: 80rpx; margin-bottom: 16rpx; padding: 0 20rpx; border: 2rpx solid #dce3e8; border-radius: 12rpx; background: #fbfcfd; }
+.st-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8rpx; }
+.st-name { font-size: 30rpx; font-weight: 700; color: #17324d; }
+.cur { padding: 4rpx 12rpx; border-radius: 8rpx; background: #e6f4f2; color: #1b7f79; font-size: 22rpx; }
+.small { font-size: 24rpx; margin-top: 6rpx; }

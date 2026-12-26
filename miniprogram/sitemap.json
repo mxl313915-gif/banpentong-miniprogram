@@ -1,0 +1,4 @@
+{
+  "desc": "钣喷通第一阶段页面索引",
+  "rules": [{ "action": "disallow", "page": "*" }]
+}

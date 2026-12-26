@@ -1,0 +1,158 @@
+{
+  "schema_version": "BPT-G6-POSTGRESQL-RUNTIME-EVIDENCE-1.0",
+  "generated_at": "2026-12-12T07:05:24.172Z",
+  "remediation_id": "G6-LEGACY-REM-001",
+  "database_version": "PostgreSQL 16.16, compiled by Visual C++ build 1944, 64-bit",
+  "source_files": {
+    "fG3Up": {
+      "file": "001_schema_up.sql",
+      "sha256": "2d3942c4a33e0ee66fbd494f79e78f30383e28101aeba754084c7ec4d904f157",
+      "bytes": 53788
+    },
+    "fG3Roles": {
+      "file": "002_roles.sql",
+      "sha256": "8521ce75da32044249fa800a3f400948b146aa8e3eefa754afb4ed5e3383922f",
+      "bytes": 1235
+    },
+    "fG4Up": {
+      "file": "100_g4_ledger_up.sql",
+      "sha256": "9263bff6487537eef882d024f7c996f088fb10f8587395a2b4cf1525e0ab7b1a",
+      "bytes": 7589
+    },
+    "fG4Seed": {
+      "file": "110_g4_event_registry_seed.sql",
+      "sha256": "91758bff42d808a36843fe194947552365abaf8b5c192e3c8d11473689c1aeb4",
+      "bytes": 6827
+    },
+    "fG6Up": {
+      "file": "200_g6_snapshot_hash_up.sql",
+      "sha256": "59ecb1ca5380282b2a45b77cb1756c4bf364f565f371cd4a888c7b5cc0c0fd2a",
+      "bytes": 13617
+    },
+    "fG6Test": {
+      "file": "210_g6_golden_vectors_test.sql",
+      "sha256": "e31ac05812a35ccb89831ce08f6086a5101c5a07d9b3b5ba94dbfee21a71fb01",
+      "bytes": 55230
+    },
+    "fG6Down": {
+      "file": "299_g6_snapshot_hash_down.sql",
+      "sha256": "a6ff18e28930ac25a984d386fe064bad835076015f22a7716e5e68ffa79f9fb4",
+      "bytes": 912
+    },
+    "fVectors": {
+      "file": "bpt_g6_golden_vectors_v1.0.json",
+      "sha256": "a83971438953744d9d98f7af79523a16bdd6bb9e8630272b9c6a8fe8513b9c32",
+      "bytes": 107366
+    }
+  },
+  "python_reference_rerun": {
+    "checks": 24,
+    "failed": 0,
+    "status": "PASS"
+  },
+  "untouched_v1_0_run": {
+    "label": "G6 200_g6_snapshot_hash_up (UNTOUCHED V1.0)",
+    "status": "FAIL",
+    "code": "42883",
+    "message": "function digest(bytea, unknown) does not exist",
+    "where": ""
+  },
+  "remediation_patch": {
+    "target": "200_g6_snapshot_hash_up.sql (function bpt.g6_sha256_hex)",
+    "defect": "SET search_path = pg_catalog hid pgcrypto function public.digest(bytea, text), causing SQLSTATE 42883 on PostgreSQL 16",
+    "fix": "Change SET search_path = pg_catalog -> SET search_path = pg_catalog, public",
+    "output_file": "db/g6_reference/200_g6_snapshot_hash_up_v1.1.sql",
+    "output_sha256": "c962b77c88c89a70157841468123583d4473972e59f26e186ca7a7a4be72a6c7"
+  },
+  "remediated_run": {
+    "checks": [
+      {
+        "label": "G3 001_schema_up",
+        "status": "PASS"
+      },
+      {
+        "label": "G3 002_roles",
+        "status": "PASS"
+      },
+      {
+        "label": "G4 100_g4_ledger_up",
+        "status": "PASS"
+      },
+      {
+        "label": "G4 110_g4_event_registry_seed",
+        "status": "PASS"
+      },
+      {
+        "label": "G6 200_g6_snapshot_hash_up_v1.1",
+        "status": "PASS"
+      },
+      {
+        "label": "G6 210_g6_golden_vectors_test.sql (official)",
+        "status": "PASS"
+      },
+      {
+        "label": "Cross-language Python↔PostgreSQL golden vectors (4/4)",
+        "status": "PASS"
+      },
+      {
+        "label": "JCS number rejection (22023) & UTF-16 astral key order",
+        "status": "PASS"
+      },
+      {
+        "label": "G6 299_g6_snapshot_hash_down.sql",
+        "status": "PASS"
+      },
+      {
+        "label": "Rollback cleanup verified (g6_snapshot_hash_record dropped)",
+        "status": "PASS"
+      },
+      {
+        "label": "G6 200_g6_snapshot_hash_up_v1.1 re-apply",
+        "status": "PASS"
+      }
+    ],
+    "vector_details": [
+      {
+        "vector_id": "GV-001-FIRST-NULL-UNICODE",
+        "content_hash_match": true,
+        "content_bytes_match": true,
+        "envelope_hash_match": true,
+        "envelope_bytes_match": true,
+        "envelope_preimage_fn_match": true,
+        "content_hash": "6f493bc8b9569d3b352d94a4fbb3bc041e27e6a7752577c7082a153e35dfcddb",
+        "envelope_hash": "d321324803a75fbfd6c748eb2f40779dd0e9d2f4de6a98d9ff05cc30c84111ac"
+      },
+      {
+        "vector_id": "GV-002-SAME-CONTENT-NEW-ENVELOPE",
+        "content_hash_match": true,
+        "content_bytes_match": true,
+        "envelope_hash_match": true,
+        "envelope_bytes_match": true,
+        "envelope_preimage_fn_match": true,
+        "content_hash": "6f493bc8b9569d3b352d94a4fbb3bc041e27e6a7752577c7082a153e35dfcddb",
+        "envelope_hash": "23623f85623b07f00ecece4e78ab39865a3f94f50cde392cb7d89694da147508"
+      },
+      {
+        "vector_id": "GV-003-BUSINESS-CHANGE",
+        "content_hash_match": true,
+        "content_bytes_match": true,
+        "envelope_hash_match": true,
+        "envelope_bytes_match": true,
+        "envelope_preimage_fn_match": true,
+        "content_hash": "b1d93644cc19586766f604de6cf443dce9f90a99908be10ca9a391b40ff2b573",
+        "envelope_hash": "5f438573815c335950f2d40aa86e25b40bb3eb40e74461b23b78bd3b794c0ce2"
+      },
+      {
+        "vector_id": "GV-004-ARRAY-ORDER-SENSITIVE",
+        "content_hash_match": true,
+        "content_bytes_match": true,
+        "envelope_hash_match": true,
+        "envelope_bytes_match": true,
+        "envelope_preimage_fn_match": true,
+        "content_hash": "2f2566a6fe0eaba7f76ff567143cec52e61524ccb7807244c9461c88d5fcb174",
+        "envelope_hash": "36962d4a85ced18f6b73fe87e8e8b72c3c9e124c52840431f97ed0028454db50"
+      }
+    ]
+  },
+  "conclusion": "PASS_POSTGRESQL_16_CROSS_LANGUAGE_VERIFIED_WITH_V1_1_SEARCH_PATH_FIX"
+}

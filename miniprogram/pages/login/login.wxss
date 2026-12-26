@@ -1,0 +1,28 @@
+.wrap { min-height: 100vh; padding: 64rpx 36rpx 60rpx; box-sizing: border-box; }
+.center { margin-top: 240rpx; text-align: center; }
+.brand { text-align: center; margin-bottom: 44rpx; }
+.logo { width: 124rpx; height: 124rpx; line-height: 124rpx; margin: 0 auto 20rpx; border-radius: 30rpx; background: #17324d; color: #fff; font-size: 64rpx; font-weight: 700; }
+.title { font-size: 42rpx; font-weight: 700; color: #17324d; }
+.sub { margin-top: 8rpx; color: #6b7785; font-size: 25rpx; }
+
+.card-title { font-size: 32rpx; font-weight: 700; color: #17324d; margin-bottom: 6rpx; }
+.card-sub { font-size: 24rpx; color: #6b7785; margin-bottom: 22rpx; line-height: 1.5; }
+.login-btn { margin-top: 4rpx; }
+.error { margin-top: 20rpx; padding: 16rpx 18rpx; border-radius: 12rpx; background: #fef3f2; color: #b42318; font-size: 25rpx; line-height: 1.55; }
+.agree { margin-top: 24rpx; font-size: 24rpx; }
+.agree label { display: flex; align-items: center; }
+.input { height: 82rpx; padding: 0 20rpx; border: 2rpx solid #dce3e8; border-radius: 12rpx; background: #fff; font-size: 27rpx; }
+
+.sandbox-card { margin-top: 24rpx; background: #fffcf4; border: 2rpx solid #f1dfb5; }
+.sandbox-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8rpx; }
+.sandbox-title { font-size: 28rpx; font-weight: 700; color: #7a5618; }
+.sandbox-badge { font-size: 21rpx; padding: 4rpx 14rpx; border-radius: 999rpx; background: #f6e4b8; color: #7a5618; font-weight: 600; }
+.sandbox-tip { font-size: 23rpx; color: #8c6b2d; margin-bottom: 18rpx; line-height: 1.5; }
+.role-picks { display: flex; gap: 12rpx; margin-bottom: 18rpx; }
+.role-chip { flex: 1; text-align: center; height: 64rpx; line-height: 64rpx; border-radius: 10rpx; background: #fff; color: #4a5568; border: 2rpx solid #e2cfa4; font-size: 25rpx; }
+.role-chip-on { background: #17324d; color: #fff; border-color: #17324d; font-weight: 700; }
+.btn-sandbox { background: #ffffff; color: #17324d; border: 2rpx solid #17324d; border-radius: 12rpx; font-size: 28rpx; font-weight: 600; height: 82rpx; line-height: 78rpx; }
+
+.dev-direct { margin-top: 22rpx; padding-top: 20rpx; border-top: 2rpx dashed #e2cfa4; }
+.dev-tip { display: block; margin-bottom: 12rpx; color: #7a5618; font-size: 22rpx; }
+.btn-dev { margin-top: 14rpx; background: #17324d; color: #fff; border-radius: 12rpx; font-size: 26rpx; height: 76rpx; line-height: 76rpx; }

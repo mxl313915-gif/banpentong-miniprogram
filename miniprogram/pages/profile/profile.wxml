@@ -1,0 +1,36 @@
+<view class="container">
+  <view class="card">
+    <view class="name" bindtap="onNameTap">{{profile.name}}</view>
+    <view class="muted">{{profile.tenantName ? (profile.tenantName + ' · ') : ''}}{{roleText}}</view>
+    <view class="muted" style="margin-top: 8rpx;">
+      手机号：{{profile.phoneMasked || '未绑定'}}
+    </view>
+    <view style="margin-top: 14rpx; display: flex; gap: 12rpx;">
+      <button wx:if="{{!devMock}}" size="mini" open-type="getPhoneNumber" bindgetphonenumber="onBindPhone" loading="{{binding}}">
+        {{profile.phoneMasked ? '更换授权手机号' : '微信授权绑定手机号'}}
+      </button>
+      <button wx:if="{{devMock}}" size="mini" bindtap="onDevBindPhone" loading="{{binding}}">
+        {{profile.phoneMasked ? '重新绑定模拟手机号' : '绑定开发测试手机号'}}
+      </button>
+    </view>
+  </view>
+
+  <view class="card">
+    <view class="section">当前门店</view>
+    <view wx:for="{{stores}}" wx:key="storeId" class="store {{item.storeId === currentStoreId ? 'active' : ''}}" data-id="{{item.storeId}}" bindtap="onPickStore">
+      <text>{{item.storeName}}</text>
+      <text wx:if="{{item.storeId === currentStoreId}}" class="check">当前</text>
+    </view>
+    <view wx:if="{{!stores.length}}" class="muted">暂无授权门店</view>
+  </view>
+
+  <view wx:if="{{profile && profile.isPlatformAdmin}}" class="card dev-ops-card" bindtap="onOpenPlatformOps">
+    <view class="dev-ops-head">
+      <text class="dev-ops-title">开发者运营看板</text>
+      <text class="dev-ops-badge">仅白名单可见</text>
+    </view>
+    <view class="dev-ops-sub">查看全平台各位老板的活跃度、门店人数、单量与功能使用情况（只读脱敏，不含车牌/手机号） ›</view>
+  </view>
+
+  <button class="logout" bindtap="onLogout">退出登录</button>
+</view>

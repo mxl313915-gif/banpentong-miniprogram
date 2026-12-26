@@ -1,0 +1,13 @@
+<view class="container">
+  <view wx:for="{{items}}" wx:key="approvalId" class="card" data-id="{{item.recordId}}" bindtap="onOpen">
+    <view class="head">
+      <text class="plate">{{item.vehicleTitle || '未填写车牌'}}</text>
+      <text class="tag">{{item.objectType === 'WORK_RECORD_CORRECTION' ? '更正·待审批' : '补录·待审批'}}</text>
+    </view>
+    <view class="meta">门店：{{item.storeName}} · 完工 {{item.completedDate}}</view>
+    <view class="meta">申请人：{{item.applicantName}}</view>
+    <view class="reason">原因：{{item.reason || item.backfillReason}}</view>
+    <view class="link">点击查看详情并审批 ›</view>
+  </view>
+  <view wx:if="{{!loading && !items.length}}" class="empty muted">暂无待审批的超期补录</view>
+</view>

@@ -1,0 +1,11 @@
+[Unit]
+Description=BPT Monthly Partition Pre-creation Job (business_event & audit_log)
+After=network-online.target
+
+[Service]
+Type=oneshot
+User=bpt
+Group=bpt
+WorkingDirectory=/opt/bpt/backend
+EnvironmentFile=/opt/bpt/.env.prod
+ExecStart=/usr/bin/node /opt/bpt/backend/scripts/ensure-partitions.js --months=3

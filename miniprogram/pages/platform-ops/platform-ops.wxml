@@ -1,0 +1,155 @@
+<view class="container">
+  <view class="hero">
+    <view class="hero-top">
+      <view>
+        <view class="hero-title">全平台老板运营与开户</view>
+        <view class="hero-sub">只读脱敏统计 · 更新于 {{generatedAtText || '--'}}</view>
+      </view>
+      <view class="refresh-btn" bindtap="loadAll">刷新</view>
+    </view>
+
+    <view wx:if="{{summary}}" class="kpi-grid">
+      <view class="kpi-item">
+        <text class="kpi-num">{{summary.totalTenants}}</text>
+        <text class="kpi-lbl">总老板(租户)</text>
+      </view>
+      <view class="kpi-item">
+        <text class="kpi-num kpi-hi">{{summary.activeTenants7d}}</text>
+        <text class="kpi-lbl">近7天活跃</text>
+      </view>
+      <view class="kpi-item">
+        <text class="kpi-num">{{summary.totalStores}}</text>
+        <text class="kpi-lbl">合作门店</text>
+      </view>
+      <view class="kpi-item">
+        <text class="kpi-num">{{summary.totalUsers}}</text>
+        <text class="kpi-lbl">总活跃人数</text>
+      </view>
+      <view class="kpi-item">
+        <text class="kpi-num kpi-hi">{{summary.workRecords7d}}</text>
+        <text class="kpi-lbl">近7天施工单</text>
+      </view>
+      <view class="kpi-item">
+        <text class="kpi-num">{{summary.totalWorkRecords}}</text>
+        <text class="kpi-lbl">累计施工单</text>
+      </view>
+    </view>
+  </view>
+
+  <view wx:if="{{summary}}" class="health-bar {{summary.outboxFailed > 0 ? 'health-warn' : 'health-ok'}}">
+    <text wx:if="{{summary.outboxFailed === 0}}">系统健康：事件队列正常（待投递 {{summary.outboxPending}}，死信 0）</text>
+    <text wx:else>⚠ 运维提醒：Outbox 存在 {{summary.outboxFailed}} 条死信事件，请及时排查</text>
+  </view>
+
+  <view wx:if="{{error}}" class="card err-card">{{error}}</view>
+
+  <!-- 新老板独立开户（生成 8 位一次性开通码） -->
+  <view wx:if="{{!error}}" class="card onboard-card">
+    <view class="ob-head">
+      <view>
+        <view class="ob-title">新老板独立开户（0 数据专属账本）</view>
+        <view class="ob-sub">给意向老板发专属开通码，真实微信登录后与公共演示及其他老板彻底隔离</view>
+      </view>
+      <view class="ob-toggle" bindtap="onToggleOnboardForm">{{showOnboardForm ? '收起' : '＋ 签发开通码'}}</view>
+    </view>
+
+    <view wx:if="{{showOnboardForm}}" class="ob-form">
+      <input class="ob-input" maxlength="80" value="{{obForm.tenantName}}" data-field="tenantName" placeholder="新老板/公司名称（必填，如：张总钣喷中心）" bindinput="onObInput" />
+      <input class="ob-input" maxlength="40" value="{{obForm.ownerName}}" data-field="ownerName" placeholder="老板称呼（选填，默认“老板”，如：张总）" bindinput="onObInput" />
+      <input class="ob-input" maxlength="120" value="{{obForm.note}}" data-field="note" placeholder="备注（选填，如：郑州某4S外包）" bindinput="onObInput" />
+      <button class="btn-primary ob-submit" loading="{{creatingCode}}" disabled="{{creatingCode}}" bindtap="onCreateOnboardingCode">生成 8 位老板开通码（30 天有效）</button>
+    </view>
+
+    <view wx:if="{{latestCode}}" class="ob-latest">
+      <view class="ob-latest-top">
+        <text class="ob-latest-lbl">刚生成的开通码（{{latestCode.tenantName}}）</text>
+        <text class="ob-latest-code">{{latestCode.onboardingCode}}</text>
+      </view>
+      <view class="ob-latest-actions">
+        <view class="ob-btn-copy" data-code="{{latestCode.onboardingCode}}" data-tenant="{{latestCode.tenantName}}" bindtap="onCopyWechatMsg">一键复制发微信话术</view>
+        <view class="ob-btn-plain" data-code="{{latestCode.onboardingCode}}" bindtap="onCopyCodeOnly">仅复制码</view>
+      </view>
+    </view>
+
+    <view wx:if="{{onboardingCodes.length}}" class="ob-list">
+      <view class="ob-list-head" bindtap="onToggleCodeList">
+        <text>已签发开通码（{{onboardingCodes.length}}）</text>
+        <text class="ob-list-arrow">{{showCodeList ? '收起 ▲' : '展开 ▼'}}</text>
+      </view>
+      <view wx:if="{{showCodeList}}">
+        <view wx:for="{{onboardingCodes}}" wx:key="onboardingId" class="ob-row">
+          <view class="ob-row-main">
+            <view class="ob-row-top">
+              <text class="ob-code-tag">{{item.onboardingCode}}</text>
+              <text class="ob-tenant">{{item.tenantName}}（{{item.ownerName}}）</text>
+              <text class="ob-st ob-st-{{item.status}}">{{item.statusText}}</text>
+            </view>
+            <view class="ob-row-sub">签发于 {{item.createdAtText}}{{item.note ? (' · ' + item.note) : ''}}</view>
+          </view>
+          <view wx:if="{{item.status === 'ACTIVE'}}" class="ob-row-ops">
+            <text class="ob-op-copy" data-code="{{item.onboardingCode}}" data-tenant="{{item.tenantName}}" bindtap="onCopyWechatMsg">发微信</text>
+            <text class="ob-op-revoke" data-id="{{item.onboardingId}}" data-tenant="{{item.tenantName}}" bindtap="onRevokeCode">撤销</text>
+          </view>
+        </view>
+      </view>
+    </view>
+  </view>
+
+  <view wx:if="{{!error}}" class="filter-bar">
+    <view class="f-tab {{filter === 'ALL' ? 'f-tab-on' : ''}}" data-filter="ALL" bindtap="onFilterTap">全部（{{counts.all}}）</view>
+    <view class="f-tab {{filter === 'ACTIVE_7D' ? 'f-tab-on' : ''}}" data-filter="ACTIVE_7D" bindtap="onFilterTap">近7天活跃（{{counts.active7d}}）</view>
+    <view class="f-tab {{filter === 'FOLLOW_UP' ? 'f-tab-on' : ''}}" data-filter="FOLLOW_UP" bindtap="onFilterTap">待跟进（{{counts.followUp}}）</view>
+  </view>
+
+  <view wx:if="{{loading && !tenants.length}}" class="empty muted">正在统计全平台活跃数据…</view>
+
+  <view wx:for="{{tenants}}" wx:key="tenantId" class="card tenant-card">
+    <view class="t-head">
+      <view class="t-name">{{item.tenantName}}</view>
+      <view class="st-pill {{item.activeStatus === 'ACTIVE_7D' ? 'st-7d' : (item.activeStatus === 'ACTIVE_30D' ? 'st-30d' : 'st-off')}}">
+        {{item.statusLabel}}
+      </view>
+    </view>
+
+    <view class="t-meta">老板：{{item.ownerText}} ｜ 最近活跃：{{item.lastActiveText}}</view>
+
+    <view class="metric-row">
+      <view class="m-cell">
+        <text class="m-val">{{item.storeCount}}</text>
+        <text class="m-lbl">门店数</text>
+      </view>
+      <view class="m-cell">
+        <text class="m-val">{{item.staffCounts.total}}</text>
+        <text class="m-lbl">员工(含老板)</text>
+      </view>
+      <view class="m-cell">
+        <text class="m-val">{{item.workRecords7d}} / {{item.workRecordsTotal}}</text>
+        <text class="m-lbl">7天 / 累计单</text>
+      </view>
+      <view class="m-cell">
+        <text class="m-val {{item.pendingRuleRecords > 0 ? 'm-warn' : ''}}">{{item.pendingRuleRecords}}</text>
+        <text class="m-lbl">待定规则单</text>
+      </view>
+    </view>
+
+    <view class="sub-line">
+      人员：老板 {{item.staffCounts.owners}} · 业务员 {{item.staffCounts.salespersons}} · 漆工 {{item.staffCounts.painters}} ｜ 自定义部件 {{item.customPartCount}} 项 · 规则 {{item.ruleVersionCount}} 版
+    </view>
+
+    <view class="feat-row">
+      <text class="feat {{item.featureUsage.hasRules ? 'feat-on' : ''}}">合同规则</text>
+      <text class="feat {{item.featureUsage.hasCustomParts ? 'feat-on' : ''}}">自定义部件</text>
+      <text class="feat {{item.featureUsage.hasWorkRecords ? 'feat-on' : ''}}">施工登记</text>
+      <text class="feat {{item.featureUsage.hasManifest ? 'feat-on' : ''}}">月度清单({{item.manifestCount}})</text>
+      <text class="feat {{item.featureUsage.hasSettlement ? 'feat-on' : ''}}">4S结算({{item.settlementCount}})</text>
+      <text class="feat {{item.featureUsage.hasReconciliation ? 'feat-on' : ''}}">对账快照({{item.reconciliationSnapshotCount}})</text>
+      <text class="feat {{item.featureUsage.hasExports ? 'feat-on' : ''}}">导出({{item.exportCount}})</text>
+    </view>
+  </view>
+
+  <view wx:if="{{!loading && !error && !tenants.length}}" class="empty muted">当前筛选条件下暂无老板数据</view>
+
+  <view class="privacy-foot">
+    隐私合规提示：本看板仅展示聚合活跃度与功能使用频次，绝不读取或展示任何车牌、VIN、手机号、参考单价等商业与个人明文数据。
+  </view>
+</view>

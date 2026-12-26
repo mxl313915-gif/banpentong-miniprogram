@@ -1,0 +1,17 @@
+[Unit]
+Description=BPT Transactional Outbox Async Worker
+After=network-online.target bpt-api.service
+
+[Service]
+Type=simple
+User=bpt
+Group=bpt
+WorkingDirectory=/opt/bpt/backend
+EnvironmentFile=/opt/bpt/.env.prod
+ExecStart=/usr/bin/node /opt/bpt/backend/scripts/outbox-worker.js
+Restart=always
+RestartSec=5
+NoNewPrivileges=true
+
+[Install]
+WantedBy=multi-user.target

@@ -1,0 +1,17 @@
+const assert = require('assert')
+const q = require('../miniprogram/utils/plate-qty')
+assert.strictEqual(q.toMicros('1.25'), 1250000)
+assert.strictEqual(q.toMicros('1.2345675'), 1234568)
+assert.strictEqual(q.toMicros('1.2345674'), 1234567)
+assert.strictEqual(q.toMicros('abc'), null)
+assert.strictEqual(q.toMicros('-1'), null)
+assert.strictEqual(q.toWire(1250000), '1.250000')
+assert.strictEqual(q.toDisplay2(1005000), '1.01')   // HALF_UP
+assert.strictEqual(q.toDisplay2(1004999), '1.00')
+// 0.1 + 0.2 无浮点误差；3 x 0.333333 的累加精确
+assert.strictEqual(q.toDisplay2(q.sumMicros([q.toMicros('0.1'), q.toMicros('0.2')])), '0.30')
+assert.strictEqual(q.toWire(q.sumMicros(['0.333333','0.333333','0.333333'].map(q.toMicros))), '0.999999')
+assert.strictEqual(q.formatSignedDisplay2('-5.505000'), '-5.51')
+assert.strictEqual(q.formatSignedDisplay2('100.000000'), '100.00')
+assert.strictEqual(q.formatSignedDisplay2('-0.000000'), '0.00')
+console.log('plate-qty tests passed')

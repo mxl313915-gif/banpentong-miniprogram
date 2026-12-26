@@ -1,0 +1,19 @@
+[Unit]
+Description=BPT Backend API (Node.js + PostgreSQL 16)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=bpt
+Group=bpt
+WorkingDirectory=/opt/bpt/backend
+EnvironmentFile=/opt/bpt/.env.prod
+ExecStart=/usr/bin/node /opt/bpt/backend/src/server.js
+Restart=always
+RestartSec=3
+NoNewPrivileges=true
+LimitNOFILE=65535
+
+[Install]
+WantedBy=multi-user.target

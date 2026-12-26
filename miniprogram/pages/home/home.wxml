@@ -1,0 +1,61 @@
+<view class="container">
+  <view class="hero card">
+    <view class="hero-top">
+      <text class="store-tag">{{isOwner ? (tenantName ? (tenantName + ' · 老板视图') : '全部门店（老板视图）') : storeName}}</text>
+      <picker mode="date" fields="month" value="{{month}}" end="{{monthEnd}}" bindchange="onMonthChange">
+        <view class="month-pill">{{month}} ▾</view>
+      </picker>
+    </view>
+    <view class="metric-label">本月已算板块（含部分待定；正式申报以清单 R 为准）</view>
+    <view class="metric-row">
+      <text class="metric-val">{{stats.formalPanelText}}</text>
+      <text class="metric-unit">板块</text>
+    </view>
+    <view class="sub-grid">
+      <view class="sub-item">
+        <text class="sub-num">{{stats.totalRecords}}</text>
+        <text class="sub-txt">本月登记</text>
+      </view>
+      <view class="sub-item" data-url="/pages/work-history/work-history?status=PENDING_RULE&month={{month}}" bindtap="go">
+        <text class="sub-num warn">{{stats.pendingRuleRecords}}</text>
+        <text class="sub-txt">待定·无规则</text>
+      </view>
+      <view wx:if="{{isOwner}}" class="sub-item" data-url="/pages/approvals/approvals" bindtap="go">
+        <text class="sub-num danger">{{stats.pendingApprovals}}</text>
+        <text class="sub-txt">待审事项</text>
+      </view>
+    </view>
+  </view>
+
+  <view wx:if="{{isOwner && !hasStores}}" class="card onboard-tip" data-url="/pages/stores/stores" bindtap="go">
+    <view class="onboard-title">🎉 您的独立专属账本已开通（0 数据起步）</view>
+    <view class="onboard-sub">第 1 步：点击这里去「门店管理」新建您的第一家 4S 合作门店 ›</view>
+  </view>
+
+  <view wx:if="{{canViewSettlement}}" class="card">
+    <view class="sec-title">月度清单与 4S 结算（{{month}}）</view>
+    <view class="sub-grid">
+      <view class="sub-item" data-url="/pages/manifest/manifest" bindtap="go">
+        <text class="sub-num">{{stats.publishedManifestText || '0.00'}}</text>
+        <text class="sub-txt">已发布清单 R</text>
+      </view>
+      <view class="sub-item" data-url="/pages/settlement/settlement" bindtap="go">
+        <text class="sub-num">{{stats.effectiveSettlementText || '0.00'}}</text>
+        <text class="sub-txt">4S 有效结算 S</text>
+      </view>
+    </view>
+  </view>
+
+  <view class="card">
+    <view class="sec-title">快捷操作</view>
+    <view class="quick-grid">
+      <view class="quick-btn primary" data-url="/pages/work-register/work-register" bindtap="go">作业登记</view>
+      <view class="quick-btn" data-url="/pages/work-history/work-history" bindtap="go">施工记录</view>
+      <view wx:if="{{canViewSettlement}}" class="quick-btn" data-url="/pages/manifest/manifest" bindtap="go">月度清单</view>
+      <view wx:if="{{canViewSettlement}}" class="quick-btn" data-url="/pages/settlement/settlement" bindtap="go">4S 结算</view>
+      <view wx:if="{{canViewSettlement}}" class="quick-btn" data-url="/pages/reconciliation/reconciliation" bindtap="go">对账看板</view>
+      <view wx:if="{{isOwner}}" class="quick-btn" data-url="/pages/contract-rules/contract-rules" bindtap="go">合同规则</view>
+      <view wx:if="{{isOwner}}" class="quick-btn" data-url="/pages/stores/stores" bindtap="go">门店管理</view>
+    </view>
+  </view>
+</view>

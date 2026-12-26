@@ -1,0 +1,28 @@
+.center { padding: 120rpx 0; text-align: center; }
+.err { color: #b54747; }
+.notice { margin-bottom: 20rpx; padding: 18rpx 22rpx; border-left: 8rpx solid #e5a84b; border-radius: 12rpx; background: #fff8e8; color: #7a5618; font-size: 24rpx; line-height: 1.5; }
+.head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 14rpx; }
+.plate { font-size: 36rpx; font-weight: 700; color: #17324d; }
+.tag { padding: 4rpx 14rpx; border-radius: 8rpx; font-size: 22rpx; }
+.tag-ok { background: #e6f4f2; color: #1b7f79; }
+.tag-warn { background: #fff3dc; color: #a56a00; }
+.meta { margin-top: 8rpx; color: #3e4c59; font-size: 26rpx; }
+.warn { color: #a56a00; }
+.total-row { display: flex; justify-content: space-between; align-items: baseline; margin-top: 20rpx; padding-top: 16rpx; border-top: 2rpx solid #eef1f4; }
+.total-val { font-size: 48rpx; font-weight: 700; color: #1b7f79; }
+.sec { margin-bottom: 16rpx; font-size: 28rpx; font-weight: 700; color: #17324d; }
+.part-block { padding: 16rpx 0; border-bottom: 2rpx solid #eef1f4; }
+.part-line { display: flex; justify-content: space-between; align-items: center; }
+.part-name { font-weight: 600; }
+.badge { margin-left: 10rpx; padding: 2rpx 8rpx; border-radius: 6rpx; background: #fff0f0; color: #b54747; font-size: 20rpx; }
+.photos { display: flex; gap: 14rpx; margin-top: 12rpx; }
+.thumb { width: 140rpx; height: 140rpx; border-radius: 10rpx; }
+.small { font-size: 22rpx; }
+.btn-row { display: flex; gap: 20rpx; }
+.half { flex: 1; }
+.btn-danger { background: #b54747; color: #fff; border-radius: 14rpx; font-weight: 600; }
+.btn-ghost { background: #f2f5f8; color: #17324d; border-radius: 14rpx; font-weight: 600; font-size: 26rpx; }
+.sub-form { margin-top: 20rpx; padding-top: 20rpx; border-top: 2rpx solid #eef1f4; }
+.input { height: 74rpx; margin-bottom: 14rpx; padding: 0 18rpx; border: 2rpx solid #dce3e8; border-radius: 10rpx; background: #fbfcfd; }
+.chk-row { display: flex; align-items: center; gap: 10rpx; padding: 8rpx 0; }
+.rev-row { display: flex; justify-content: space-between; padding: 14rpx 0; border-bottom: 2rpx solid #eef1f4; font-size: 24rpx; }

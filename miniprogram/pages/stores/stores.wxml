@@ -1,0 +1,22 @@
+<view class="container">
+  <button class="btn-primary add-btn" bindtap="onToggleForm">{{showForm ? '收起新建表单' : '＋ 新建合作门店'}}</button>
+
+  <view wx:if="{{showForm}}" class="card">
+    <view class="sec">新建大包合作门店</view>
+    <input class="input" placeholder="门店名称（必填）" value="{{form.name}}" data-field="name" bindinput="onInput" />
+    <input class="input" placeholder="汽车品牌（自由输入，如 一汽大众）" value="{{form.brand}}" data-field="brand" bindinput="onInput" />
+    <input class="input" placeholder="门店地址（可选）" value="{{form.address}}" data-field="address" bindinput="onInput" />
+    <input class="input" placeholder="联系方式（可选）" value="{{form.contactInfo}}" data-field="contactInfo" bindinput="onInput" />
+    <input class="input" placeholder="业务负责人（可选）" value="{{form.businessOwner}}" data-field="businessOwner" bindinput="onInput" />
+    <button class="btn-primary" loading="{{submitting}}" disabled="{{submitting}}" bindtap="onCreate">保存门店</button>
+  </view>
+
+  <view wx:for="{{stores}}" wx:key="storeId" class="card st" data-id="{{item.storeId}}" bindtap="onPick">
+    <view class="st-head">
+      <text class="st-name">{{item.name}}</text>
+      <text wx:if="{{item.storeId === currentStoreId}}" class="cur">当前门店</text>
+    </view>
+    <view class="muted small">品牌：{{item.brand || '未填写'}} · 模式：{{item.cooperationMode === 'BIG_PACKAGE' ? '大包' : '其他'}}</view>
+    <view wx:if="{{item.address}}" class="muted small">地址：{{item.address}}</view>
+  </view>
+</view>

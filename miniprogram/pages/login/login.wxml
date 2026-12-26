@@ -1,0 +1,75 @@
+<view class="wrap">
+  <view wx:if="{{checking}}" class="center muted">正在检查登录状态…</view>
+  <block wx:else>
+    <view class="brand" bindtap="onLogoTap">
+      <view class="logo">钣</view>
+      <view class="title">钣喷通</view>
+      <view class="sub">施工登记 · 板块核对 · 独立账本</view>
+    </view>
+
+    <!-- 主通道：真实微信登录（每位老板独立 0 数据账本，绝不串账） -->
+    <view class="card">
+      <view class="card-title">正式微信登录</view>
+      <view class="card-sub">每位老板独立账本，门店、合同与员工数据严格隔离</view>
+
+      <input
+        class="input"
+        style="margin-bottom:20rpx;"
+        maxlength="20"
+        value="{{inviteCode}}"
+        placeholder="老板开通码 / 员工邀请码（首次加入填写）"
+        bindinput="onInviteInput"
+      />
+
+      <button
+        class="btn-primary login-btn"
+        loading="{{loading && loginMode === 'real'}}"
+        disabled="{{loading}}"
+        bindtap="onRealLogin"
+      >{{loading && loginMode === 'real' ? loadingText : '微信一键登录'}}</button>
+
+      <view wx:if="{{error}}" class="error">{{error}}</view>
+
+      <checkbox-group bindchange="onAgreeChange" class="agree">
+        <label>
+          <checkbox value="1" checked="{{agreed}}" color="#1B7F79" />
+          <text class="muted">我已阅读并同意《用户协议》与《隐私政策》</text>
+        </label>
+      </checkbox-group>
+    </view>
+
+    <!-- 副通道：公共演示沙箱（仅 devMock 开启时展示，与正式账号完全分开） -->
+    <view wx:if="{{devMock}}" class="card sandbox-card">
+      <view class="sandbox-head">
+        <text class="sandbox-title">还没开通？先逛逛公共演示沙箱</text>
+        <text class="sandbox-badge">演示体验</text>
+      </view>
+      <view class="sandbox-tip">内置演示门店与 4.33 板块样板数据（多人共用体验，请勿录入真实客户车牌）</view>
+
+      <view class="role-picks">
+        <view class="role-chip {{sandboxCode === 'mock-owner' ? 'role-chip-on' : ''}}" data-code="mock-owner" data-label="老板" bindtap="onPickSandboxRole">老板视角</view>
+        <view class="role-chip {{sandboxCode === 'mock-salesperson' ? 'role-chip-on' : ''}}" data-code="mock-salesperson" data-label="业务员" bindtap="onPickSandboxRole">业务员视角</view>
+        <view class="role-chip {{sandboxCode === 'mock-painter' ? 'role-chip-on' : ''}}" data-code="mock-painter" data-label="漆工" bindtap="onPickSandboxRole">漆工视角</view>
+      </view>
+
+      <button
+        class="btn-sandbox"
+        loading="{{loading && loginMode === 'sandbox'}}"
+        disabled="{{loading}}"
+        bindtap="onSandboxLogin"
+      >{{loading && loginMode === 'sandbox' ? loadingText : ('进入公共演示（' + sandboxRoleLabel + '）')}}</button>
+
+      <!-- 开发者隐藏通道：连点顶部“钣”字 5 次显示，供管理员进看板签发老板开通码 -->
+      <view wx:if="{{showDevDirect}}" class="dev-direct">
+        <text class="dev-tip">开发者直连通道（仅白名单管理用）</text>
+        <input class="input" value="{{devCode}}" placeholder="如 mock-platform-admin" bindinput="onDevCodeInput" />
+        <button
+          class="btn-dev"
+          loading="{{loading && loginMode === 'dev'}}"
+          disabled="{{loading}}"
+          bindtap="onDevDirectLogin"
+        >开发者直连登录</button>
+      </view>
+    </view>
+  </block>
+</view>

@@ -1,0 +1,20 @@
+<view class="container">
+  <view class="notice">我方质量问题返工不重复计算板块数（PRD §9.1）；核实不通过时须明确选择转为新业务或取消，原记录保留。</view>
+
+  <view wx:for="{{items}}" wx:key="reworkId" class="card">
+    <view class="head" data-record-id="{{item.workRecordId}}" bindtap="onOpenRecord">
+      <text class="plate">{{item.vehicleTitle || '原施工记录'}}</text>
+      <text class="tag">{{item.statusText}}</text>
+    </view>
+    <view class="meta">门店：{{item.storeName}} · 返工日期 {{item.reworkDate}}</view>
+    <view class="meta">返工部件：{{item.partsText}}</view>
+    <view class="reason">原因：{{item.reason}}</view>
+    <view wx:if="{{isOwner && item.verifyStatus === 'PENDING_VERIFY'}}" class="btn-row">
+      <button size="mini" class="btn-ok" data-id="{{item.reworkId}}" data-action="VERIFY" bindtap="onVerify">确认返工</button>
+      <button size="mini" class="btn-warn" data-id="{{item.reworkId}}" data-action="CONVERT_TO_NEW" bindtap="onVerify">转新业务</button>
+      <button size="mini" class="btn-cancel" data-id="{{item.reworkId}}" data-action="CANCEL" bindtap="onVerify">取消</button>
+    </view>
+  </view>
+
+  <view wx:if="{{!loading && !items.length}}" class="empty muted">暂无返工记录</view>
+</view>

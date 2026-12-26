@@ -1,0 +1,31 @@
+{
+    "name":  "bpt-backend",
+    "version":  "0.1.0",
+    "private":  true,
+    "description":  "Bpt backend (Node.js + PostgreSQL). API contract: ../docs/api/openapi.yaml",
+    "main":  "src/server.js",
+    "engines":  {
+                    "node":  ">=20"
+                },
+    "scripts":  {
+                    "start":  "node src/server.js",
+                    "dev":  "node --watch src/server.js",
+                    "test":  "node --test --test-concurrency=1 test/",
+                    "db:dev":  "node scripts/dev-db.js",
+                    "db:migrate":  "node scripts/migrate.js",
+                    "db:seed":  "node scripts/seed.js",
+                    "db:demo":  "node scripts/seed-demo.js",
+                    "db:partitions":  "node scripts/ensure-partitions.js",
+                    "worker:outbox":  "node scripts/outbox-worker.js",
+                    "gate:g8":  "node scripts/g8-preflight.js"
+                },
+    "dependencies":  {
+                         "express":  "^4.19.2",
+                         "jsonwebtoken":  "^9.0.2",
+                         "multer":  "^1.4.5-lts.1",
+                         "pg":  "^8.23.1"
+                     },
+    "devDependencies":  {
+                            "embedded-postgres":  "^16.16.0-beta.19"
+                        }
+}
